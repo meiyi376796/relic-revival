@@ -1,0 +1,19 @@
+"""应用配置。所有可调参数通过环境变量或 .env 覆盖（前缀 RR_）。"""
+
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="RR_", env_file=".env")
+
+    app_name: str = "文物新生 API"
+    version: str = "0.1.0"
+
+    # SQLite 起步；切换 PostgreSQL 时只改 database_url 即可（database.py 的 SQLite 参数会自动失效）
+    database_url: str = "sqlite:///./relic_revival.db"
+
+    # 本地开发时前端（Vite dev server）来源；生产环境经 Nginx 同源反代，无需 CORS
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+settings = Settings()

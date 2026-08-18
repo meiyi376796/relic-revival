@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# Node / frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Python / backend
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.db
+*.sqlite3
+.env
+*.egg-info/
+.pytest_cache/
+
+# IDE
+.idea/
+.vscode/

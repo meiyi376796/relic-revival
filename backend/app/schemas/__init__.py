@@ -1,0 +1,117 @@
+"""Pydantic API 模型。"""
+from datetime import datetime
+from typing import Generic, TypeVar
+
+from pydantic import BaseModel, ConfigDict, Field
+
+
+class APIModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+T = TypeVar("T")
+
+
+class Page(BaseModel, Generic[T]):
+    page: int
+    page_size: int
+    total: int
+    items: list[T]
+
+
+class RegionOut(APIModel):
+    id: str
+    name: str
+    code: str | None = None
+    description: str | None = None
+    longitude: float | None = None
+    latitude: float | None = None
+    level: str | None = None
+    status: str
+
+
+class InheritorOut(APIModel):
+    id: str
+    name: str
+    bio: str | None = None
+    avatar: str | None = None
+    status: str
+
+
+class HeritageBrief(APIModel):
+    """非遗精简信息，用于文物详情的回链，避免与完整非遗递归。"""
+
+    id: str
+    name: str
+    category: str | None = None
+    era: str | None = None
+    status: str
+
+
+class ArtifactOut(APIModel):
+    id: str
+    name: str
+    era: str | None = None
+    category: str | None = None
+    description: str | None = None
+    unearthed_from: str | None = None
+    current_location: str | None = None
+    story: str | None = None
+    cover_image: str | None = None
+    status: str
+    heritages: list[HeritageBrief]
+
+
+class HeritageOut(APIModel):
+    id: str
+    name: str
+    category: str | None = None
+    description: str | None = None
+    era: str | None = None
+    contemporary: str | None = None
+    cover_image: str | None = None
+    sort: int = 0
+    status: str
+    region: RegionOut | None = None
+    inheritors: list[InheritorOut]
+    artifacts: list[ArtifactOut]
+
+
+class HeritagePage(Page[HeritageOut]):
+    pass
+
+
+class ArtifactPage(Page[ArtifactOut]):
+    pass
+
+
+class RegionPage(Page[RegionOut]):
+    pass
+
+
+class SearchResult(APIModel):
+    heritages: HeritagePage
+    artifacts: ArtifactPage
+
+
+class FeedbackCreate(BaseModel):
+    message: str = Field(min_length=1, max_length=5000)
+    email: str | None = None
+    feedback_type: str | None = None
+    contact: str | None = None
+    attachment: str | None = None
+    target_type: str | None = None
+    target_id: str | None = None
+
+
+class FeedbackOut(APIModel):
+    id: str
+    message: str
+    email: str | None = None
+    feedback_type: str | None = None
+    contact: str | None = None
+    attachment: str | None = None
+    target_type: str | None = None
+    target_id: str | None = None
+    status: str
+    created_at: datetime
