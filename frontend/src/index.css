@@ -1,1 +1,305 @@
 @import "tailwindcss";
+
+/*
+ * 「拓 · 青石」设计基座
+ * 全站以「拓片册页」为概念：宣纸为底、松烟墨为主、青石为辅，
+ * 朱砂只出现于印章、地图点位与朱批式标记——像一册只钤藏印的拓本。
+ */
+
+@theme {
+  --color-paper: #eeebe0; /* 宣纸 · 页面底色 */
+  --color-surface: #f7f4ea; /* 新宣 · 卡片与册页 */
+  --color-ink: #24221b; /* 松烟墨 · 正文与拓片底 */
+  --color-stone: #6e7873; /* 青石 · 次级文字与线 */
+  --color-rub: #a9a495; /* 拓灰 · 注释与占位 */
+  --color-cinnabar: #9e3b2c; /* 朱砂 · 仅印章 / 点位 / 朱批 */
+
+  --font-serif: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Noto Serif SC", serif;
+  --font-sans: "Source Sans 3", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+}
+
+:root {
+  color-scheme: light;
+  /* 纸纹 / 拓痕噪点（SVG feTurbulence + 去色，避免彩色噪点） */
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* 低透明度版本：直接叠进深色拓片底的背景层 */
+  --grain-soft: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)' opacity='0.07'/%3E%3C/svg%3E");
+}
+
+* {
+  box-sizing: border-box;
+  border-radius: 0 !important;
+}
+
+html {
+  background: var(--color-paper);
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 纸纹：全页一层极淡的颗粒，像宣纸的纤维 */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background-image: var(--grain);
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-serif);
+  letter-spacing: -0.02em;
+}
+
+@layer base {
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+  }
+
+  /* 键盘焦点的兜底指示；输入框等控件在 input 工具类里有自己的聚焦态 */
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  /* 墨底（拓片）内的焦点用朱砂，保证可见且贴合钤印语义 */
+  .slab :focus-visible {
+    outline-color: var(--color-cinnabar);
+  }
+}
+
+button,
+a {
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s,
+    opacity 0.2s;
+}
+
+/* ===== 工具类 ===== */
+
+@utility clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+@utility link-under {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* 碑额双线（底部）：一粗一细，用于页首等需要向下收束的容器 */
+@utility rule-double-b {
+  border-bottom: 2px solid var(--color-ink);
+  position: relative;
+}
+.rule-double-b::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  border-bottom: 1px solid var(--color-ink);
+  pointer-events: none;
+}
+
+/* 反白拓片：墨底纸字，带不均匀的拓痕与纸色晕染 */
+@utility slab {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  background-image:
+    var(--grain-soft),
+    radial-gradient(ellipse 90% 70% at 25% 15%, rgb(247 244 234 / 0.07), transparent 65%),
+    radial-gradient(ellipse 70% 60% at 80% 90%, rgb(247 244 234 / 0.05), transparent 60%);
+}
+
+/* 题签：册页与古籍封面上竖贴的题名纸条 */
+@utility ti-slip {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  background: var(--color-surface);
+  border: 1px solid var(--color-ink);
+  box-shadow: 2px 2px 0 rgb(36 34 27 / 0.18);
+  font-family: var(--font-serif);
+  letter-spacing: 0.35em;
+}
+
+/* 朱批：检索命中等朱砂批注式标记 */
+@utility zhu-mark {
+  background: rgb(158 59 44 / 0.12);
+  color: var(--color-cinnabar);
+  box-shadow: inset 0 -1px 0 var(--color-cinnabar);
+}
+
+/* 钤印：朱砂印落下的一刻——纯装饰，内容始终可见 */
+@keyframes stamp {
+  from {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@utility animate-stamp {
+  animation: stamp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.4s both;
+}
+
+/* ===== 控件系统 =====
+ * 三档高度：md 38px（默认）/ sm 30px / lg 46px,
+ * 按钮与输入框同档同高，可精确并排；字距、线宽、过渡统一。 */
+
+@utility btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.375rem;
+  border: 1px solid var(--color-ink);
+  padding: 0 1.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.15em;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--color-ink);
+  background-color: transparent;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    background-color 0.2s,
+    border-color 0.2s;
+}
+
+@utility btn-sm {
+  min-height: 1.875rem;
+  padding: 0 0.75rem;
+  font-size: 0.6875rem;
+}
+
+@utility btn-lg {
+  min-height: 2.875rem;
+  padding: 0 1.75rem;
+  font-size: 0.8125rem;
+}
+
+@utility btn-primary {
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  &:hover {
+    background-color: var(--color-cinnabar);
+    border-color: var(--color-cinnabar);
+  }
+}
+
+@utility btn-outline {
+  border-color: color-mix(in srgb, var(--color-ink) 40%, transparent);
+  &:hover {
+    border-color: var(--color-ink);
+    background-color: var(--color-surface);
+  }
+}
+
+/* 朱批式次要动作：纠错、警示入口 */
+@utility btn-cinnabar {
+  border-color: var(--color-cinnabar);
+  color: var(--color-cinnabar);
+  &:hover {
+    background-color: var(--color-cinnabar);
+    color: var(--color-paper);
+  }
+}
+
+/* 墨底（拓片）上的反白按钮 */
+@utility btn-paper {
+  border-color: color-mix(in srgb, var(--color-paper) 65%, transparent);
+  color: var(--color-paper);
+  &:hover {
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+}
+
+@utility input {
+  min-height: 2.375rem;
+  border: 1px solid color-mix(in srgb, var(--color-stone) 60%, transparent);
+  background-color: var(--color-surface);
+  padding: 0.5rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-ink);
+  transition:
+    border-color 0.2s,
+    background-color 0.2s;
+  &::placeholder {
+    color: var(--color-rub);
+  }
+  &:focus {
+    border-color: var(--color-ink);
+    background-color: var(--color-paper);
+    outline: none;
+  }
+}
+
+@utility input-lg {
+  min-height: 2.875rem;
+  padding: 0.625rem 1rem;
+  font-size: 1.125rem;
+}
+
+/* 下拉框：去掉原生外观，换成统一的青石 chevron（需与 input 同用） */
+@utility select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%236E7873' stroke-width='1.5' fill='none' stroke-linecap='square'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 0.625rem;
+  padding-right: 2.25rem;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
