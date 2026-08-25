@@ -1,42 +1,15 @@
 """API 集成测试。"""
 
-from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, delete, func, select
-from sqlalchemy.pool import StaticPool
-from sqlalchemy.orm import sessionmaker
-
 import seed as seed_module
-from app.database import Base, get_db
-from app.main import app
-from app.models import (
-    Artifact,
-    Heritage,
-    Inheritor,
-    Region,
-    artifact_tags,
-    heritage_artifacts,
-    heritage_tags,
-)
+from sqlalchemy import func, select
 
-engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-TestingSession = sessionmaker(bind=engine)
-Base.metadata.create_all(engine)
+from app.auth import FEEDBACK_MAX_ATTEMPTS
+from app.models import Artifact, Heritage, Inheritor, Region
 
 
-def override_db():
-    db = TestingSession()
-    try:
-        yield db
-    finally:
-        db.close()
-
-
-app.dependency_overrides[get_db] = override_db
-client = TestClient(app)
-
-
-def test_lists_have_typed_public_fields_and_details_include_relations():
-    db = TestingSession()
+def insert_sample_data(session_factory) -> None:
+    """写入一条样本数据链：地区 ← 非遗 ← 传承人 + 文物。"""
+    db = session_factory()
     region = Region(
         id="region-test",
         name="测试地区",
@@ -84,6 +57,10 @@ def test_lists_have_typed_public_fields_and_details_include_relations():
     db.commit()
     db.close()
 
+
+def test_lists_have_typed_public_fields_and_details_include_relations(client, session_factory):
+    insert_sample_data(session_factory)
+
     response = client.get("/api/heritages")
     assert response.status_code == 200
     item = response.json()["items"][0]
@@ -125,7 +102,9 @@ def test_lists_have_typed_public_fields_and_details_include_relations():
     assert artifact["heritages"][0]["name"] == "测试非遗"
 
 
-def test_artifact_and_region_lists_and_search():
+def test_artifact_and_region_lists_and_search(client, session_factory):
+    insert_sample_data(session_factory)
+
     artifacts = client.get("/api/artifacts").json()["items"]
     assert artifacts[0]["era"] == "明代"
     assert artifacts[0]["cover_image"] == "/media/artifact.jpg"
@@ -141,7 +120,7 @@ def test_artifact_and_region_lists_and_search():
     assert result.json()["artifacts"]["total"] == 0
 
 
-def test_feedback_validation_and_optional_fields():
+def test_feedback_validation_and_optional_fields(client):
     response = client.post(
         "/api/feedback",
         json={
@@ -159,24 +138,22 @@ def test_feedback_validation_and_optional_fields():
     assert client.post("/api/feedback", json={"message": ""}).status_code == 422
 
 
-def test_seed_is_repeatable():
-    seed_module.SessionLocal = TestingSession
-    db = TestingSession()
-    db.execute(delete(heritage_artifacts))
-    db.execute(delete(heritage_tags))
-    db.execute(delete(artifact_tags))
-    for model in (Inheritor, Heritage, Artifact, Region):
-        db.execute(delete(model))
-    db.commit()
-    db.close()
+def test_feedback_rate_limited(client):
+    for _ in range(FEEDBACK_MAX_ATTEMPTS):
+        assert client.post("/api/feedback", json={"message": "限流测试"}).status_code == 201
+    assert client.post("/api/feedback", json={"message": "超限"}).status_code == 429
+
+
+def test_seed_is_repeatable(session_factory, monkeypatch):
+    monkeypatch.setattr(seed_module, "SessionLocal", session_factory)
 
     seed_module.seed()
-    db = TestingSession()
+    db = session_factory()
     counts = [db.scalar(select(func.count()).select_from(model)) for model in (Region, Heritage, Artifact, Inheritor)]
     db.close()
     assert counts == [10, 10, 10, 10]
 
     seed_module.seed()
-    db = TestingSession()
+    db = session_factory()
     assert [db.scalar(select(func.count()).select_from(model)) for model in (Region, Heritage, Artifact, Inheritor)] == [10, 10, 10, 10]
     db.close()

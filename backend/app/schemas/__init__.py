@@ -1,6 +1,6 @@
 """Pydantic API 模型。"""
 from datetime import datetime
-from typing import Generic, TypeVar
+from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -115,3 +115,86 @@ class FeedbackOut(APIModel):
     target_id: str | None = None
     status: str
     created_at: datetime
+
+
+# ---- 管理后台 ----
+
+
+class LoginIn(BaseModel):
+    email: str
+    password: str
+
+
+class TokenOut(BaseModel):
+    token: str
+    expires_in: int  # 秒
+
+
+class FeedbackStatusIn(BaseModel):
+    """反馈状态流转，仅允许四种合法值。"""
+
+    status: Literal["pending", "adopted", "replied", "ignored"]
+
+
+class FeedbackPage(Page[FeedbackOut]):
+    pass
+
+
+class RegionIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    code: str | None = None
+    description: str | None = None
+    longitude: float | None = None
+    latitude: float | None = None
+    level: str | None = None
+    status: str = "demo"
+
+
+class HeritageIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    category: str | None = None
+    description: str | None = None
+    era: str | None = None
+    contemporary: str | None = None
+    cover_image: str | None = None
+    sort: int = 0
+    status: str = "demo"
+    region_id: str | None = None
+    # 多对多关联：给了就整体替换，没给（None）保持原状
+    artifact_ids: list[str] | None = None
+
+
+class InheritorIn(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    bio: str | None = None
+    avatar: str | None = None
+    status: str = "demo"
+    heritage_id: str
+
+
+class InheritorAdminOut(InheritorOut):
+    """后台传承人信息，比公开版多所属非遗 id。"""
+
+    heritage_id: str
+
+
+class InheritorAdminPage(Page[InheritorAdminOut]):
+    pass
+
+
+class ArtifactIn(BaseModel):
+    name: str = Field(min_length=1, max_length=200)
+    era: str | None = None
+    category: str | None = None
+    description: str | None = None
+    unearthed_from: str | None = None
+    current_location: str | None = None
+    story: str | None = None
+    cover_image: str | None = None
+    status: str = "demo"
+    # 多对多关联：给了就整体替换，没给（None）保持原状
+    heritage_ids: list[str] | None = None
+
+
+class MediaOut(BaseModel):
+    url: str

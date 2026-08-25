@@ -1,9 +1,20 @@
 import type { ReactNode } from 'react'
 import Seal from './Seal'
 
-export function EmptyState({ title = '此处暂无收录', desc, action }: { title?: string; desc?: ReactNode; action?: ReactNode }) {
+export function EmptyState({
+  title = '此处暂无收录',
+  desc,
+  action,
+  borderClassName = 'border-ink/25',
+}: {
+  title?: string
+  desc?: ReactNode
+  action?: ReactNode
+  /** 描边类：后台墨底下由调用方传 border-[var(--adm-line)] */
+  borderClassName?: string
+}) {
   return (
-    <div className="mx-auto flex max-w-md flex-col items-center gap-4 border border-ink/25 bg-surface px-6 py-12 text-center">
+    <div className={`mx-auto flex max-w-md flex-col items-center gap-4 border bg-surface px-6 py-12 text-center ${borderClassName}`}>
       <Seal text="待续" size={52} tone="paper" />
       <div>
         <p className="font-serif text-lg font-black">{title}</p>

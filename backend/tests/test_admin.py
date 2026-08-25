@@ -1,0 +1,193 @@
+"""管理后台 API 集成测试。"""
+
+import base64
+
+import pytest
+
+from app.auth import hash_password
+from app.config import settings
+from app.models import User
+
+ADMIN_EMAIL = "admin@example.com"
+ADMIN_PASSWORD = "secret123"
+
+# 标准 1x1 透明 PNG
+PNG_1X1 = base64.b64decode(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+)
+
+
+@pytest.fixture(autouse=True)
+def admin_user(session_factory):
+    """每个用例一座新库，管理员随之各建一次。"""
+    db = session_factory()
+    db.add(User(email=ADMIN_EMAIL, display_name="管理员", password_hash=hash_password(ADMIN_PASSWORD), is_admin=True))
+    db.commit()
+    db.close()
+
+
+def login(client) -> str:
+    response = client.post("/api/admin/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    assert response.status_code == 200
+    return response.json()["token"]
+
+
+def auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_login_success_returns_token(client):
+    response = client.post("/api/admin/login", json={"email": ADMIN_EMAIL, "password": ADMIN_PASSWORD})
+    assert response.status_code == 200
+    body = response.json()
+    assert body["token"]
+    assert body["expires_in"] == settings.token_expire_hours * 3600
+
+
+def test_login_wrong_password_or_unknown_email_401(client):
+    assert client.post("/api/admin/login", json={"email": ADMIN_EMAIL, "password": "wrong"}).status_code == 401
+    assert client.post("/api/admin/login", json={"email": "nobody@example.com", "password": "x"}).status_code == 401
+
+
+def test_login_rate_limited_after_five_attempts(client):
+    for _ in range(5):
+        assert client.post("/api/admin/login", json={"email": ADMIN_EMAIL, "password": "wrong"}).status_code == 401
+    assert client.post("/api/admin/login", json={"email": ADMIN_EMAIL, "password": "wrong"}).status_code == 429
+
+
+def test_admin_endpoints_require_token(client):
+    assert client.get("/api/admin/feedback").status_code == 401
+    assert client.get("/api/admin/feedback", headers={"Authorization": "Bearer garbage"}).status_code == 401
+
+
+def test_feedback_status_flow(client):
+    created = client.post("/api/feedback", json={"message": "后台可见性测试", "feedback_type": "建议"})
+    assert created.status_code == 201
+    feedback_id = created.json()["id"]
+    assert created.json()["status"] == "pending"
+
+    token = login(client)
+    updated = client.put(f"/api/admin/feedback/{feedback_id}", json={"status": "adopted"}, headers=auth(token))
+    assert updated.status_code == 200
+    assert updated.json()["status"] == "adopted"
+
+    listed = client.get("/api/admin/feedback", params={"status": "adopted"}, headers=auth(token))
+    assert listed.status_code == 200
+    assert any(item["id"] == feedback_id for item in listed.json()["items"])
+
+    assert client.put(f"/api/admin/feedback/{feedback_id}", json={"status": "nonsense"}, headers=auth(token)).status_code == 422
+    assert client.put("/api/admin/feedback/missing", json={"status": "adopted"}, headers=auth(token)).status_code == 404
+
+
+def test_heritage_crud_and_artifact_association_replacement(client):
+    token = login(client)
+
+    region = client.post("/api/admin/regions", json={"name": "测试省", "code": "TP", "level": "省"}, headers=auth(token))
+    assert region.status_code == 201
+    region_id = region.json()["id"]
+
+    artifact_a = client.post("/api/admin/artifacts", json={"name": "文物甲"}, headers=auth(token)).json()["id"]
+    artifact_b = client.post("/api/admin/artifacts", json={"name": "文物乙"}, headers=auth(token)).json()["id"]
+
+    created = client.post(
+        "/api/admin/heritages",
+        json={"name": "测试技艺", "category": "传统技艺", "region_id": region_id, "artifact_ids": [artifact_a]},
+        headers=auth(token),
+    )
+    assert created.status_code == 201
+    heritage_id = created.json()["id"]
+    assert created.json()["region"]["id"] == region_id
+    assert [a["name"] for a in created.json()["artifacts"]] == ["文物甲"]
+
+    searched = client.get("/api/admin/heritages", params={"q": "测试技"}, headers=auth(token)).json()
+    assert searched["total"] == 1
+    assert client.get("/api/admin/heritages", params={"q": "不存在"}, headers=auth(token)).json()["total"] == 0
+
+    # PUT 不给 artifact_ids：关联保持不变
+    updated = client.put(
+        f"/api/admin/heritages/{heritage_id}",
+        json={"name": "测试技艺·改", "region_id": region_id},
+        headers=auth(token),
+    )
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "测试技艺·改"
+    assert [a["name"] for a in updated.json()["artifacts"]] == ["文物甲"]
+
+    # PUT 给 artifact_ids：整体替换，反向关联同步生效
+    replaced = client.put(
+        f"/api/admin/heritages/{heritage_id}",
+        json={"name": "测试技艺·改", "region_id": region_id, "artifact_ids": [artifact_b]},
+        headers=auth(token),
+    )
+    assert [a["name"] for a in replaced.json()["artifacts"]] == ["文物乙"]
+    artifact_b_detail = client.get(f"/api/artifacts/{artifact_b}").json()
+    assert [h["name"] for h in artifact_b_detail["heritages"]] == ["测试技艺·改"]
+
+    assert client.delete(f"/api/admin/heritages/{heritage_id}", headers=auth(token)).status_code == 204
+    assert client.delete(f"/api/admin/heritages/{heritage_id}", headers=auth(token)).status_code == 404
+
+
+def test_inheritor_crud_roundtrip(client):
+    token = login(client)
+    heritage_id = client.post("/api/admin/heritages", json={"name": "传承所属非遗"}, headers=auth(token)).json()["id"]
+
+    created = client.post(
+        "/api/admin/inheritors",
+        json={"name": "测试传承人", "bio": "简介", "heritage_id": heritage_id},
+        headers=auth(token),
+    )
+    assert created.status_code == 201
+    inheritor_id = created.json()["id"]
+    assert created.json()["heritage_id"] == heritage_id
+
+    updated = client.put(
+        f"/api/admin/inheritors/{inheritor_id}",
+        json={"name": "测试传承人·改", "heritage_id": heritage_id},
+        headers=auth(token),
+    )
+    assert updated.status_code == 200
+    assert updated.json()["name"] == "测试传承人·改"
+
+    assert client.delete(f"/api/admin/inheritors/{inheritor_id}", headers=auth(token)).status_code == 204
+    assert client.put(
+        f"/api/admin/inheritors/{inheritor_id}",
+        json={"name": "不存在", "heritage_id": heritage_id},
+        headers=auth(token),
+    ).status_code == 404
+
+
+def test_media_upload_validation(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "media_dir", str(tmp_path))
+    token = login(client)
+
+    # 伪装成图片的 .txt：扩展名与 MIME 对不上，拒绝
+    disguised = client.post(
+        "/api/admin/media",
+        files={"file": ("evil.txt", b"not an image", "image/png")},
+        headers=auth(token),
+    )
+    assert disguised.status_code == 415
+    # 扩展名合法但 MIME 不符，同样拒绝
+    wrong_mime = client.post(
+        "/api/admin/media",
+        files={"file": ("pixel.png", b"not an image", "text/plain")},
+        headers=auth(token),
+    )
+    assert wrong_mime.status_code == 415
+
+    ok = client.post(
+        "/api/admin/media",
+        files={"file": ("pixel.png", PNG_1X1, "image/png")},
+        headers=auth(token),
+    )
+    assert ok.status_code == 200
+    url = ok.json()["url"]
+    assert url.startswith("/media/") and url.endswith(".png")
+    assert (tmp_path / url.removeprefix("/media/")).read_bytes() == PNG_1X1
+
+    too_big = client.post(
+        "/api/admin/media",
+        files={"file": ("big.png", b"\x89PNG" + b"0" * (5 * 1024 * 1024), "image/png")},
+        headers=auth(token),
+    )
+    assert too_big.status_code == 413

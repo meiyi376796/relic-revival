@@ -3,10 +3,11 @@
 from collections.abc import Callable
 from typing import Any, TypeVar
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, selectinload
 
+from app.auth import check_feedback_rate_limit
 from app.database import get_db
 from app.models import Artifact, Feedback, Heritage, Inheritor, Region
 from app.schemas import (
@@ -143,7 +144,9 @@ def search(q: str = Query(min_length=1), page: int = Query(1, ge=1), page_size: 
 
 
 @router.post("/feedback", response_model=FeedbackOut, status_code=201)
-def feedback(payload: FeedbackCreate, db: Session = Depends(get_db)):
+def feedback(payload: FeedbackCreate, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    check_feedback_rate_limit(client_ip)
     item = Feedback(**payload.model_dump(), status="pending", source="public API")
     db.add(item)
     db.commit()

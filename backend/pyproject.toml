@@ -12,6 +12,7 @@ dependencies = [
     "pydantic-settings>=2.3",
     "python-multipart>=0.0.9",
     "alembic>=1.19.1",
+    "pyjwt>=2.8",
 ]
 
 [dependency-groups]

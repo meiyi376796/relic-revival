@@ -16,6 +16,7 @@ venv/
 .env
 *.egg-info/
 .pytest_cache/
+backend/media/
 
 # IDE
 .idea/

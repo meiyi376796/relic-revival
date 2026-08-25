@@ -1,0 +1,332 @@
+"""管理后台 API 路由。除登录外全部要求管理员 token。"""
+
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
+from sqlalchemy import select
+from sqlalchemy.orm import Session, selectinload
+
+from app.auth import check_login_rate_limit, create_access_token, get_admin_user, verify_password
+from app.config import settings
+from app.database import get_db
+from app.models import Artifact, Feedback, Heritage, Inheritor, Region, User
+from app.routers.public import artifact_dto, heritage_dto, paginate, region_dto
+from app.schemas import (
+    ArtifactIn,
+    ArtifactOut,
+    ArtifactPage,
+    FeedbackOut,
+    FeedbackPage,
+    FeedbackStatusIn,
+    HeritageIn,
+    HeritageOut,
+    HeritagePage,
+    InheritorAdminOut,
+    InheritorAdminPage,
+    InheritorIn,
+    LoginIn,
+    MediaOut,
+    RegionIn,
+    RegionOut,
+    RegionPage,
+    TokenOut,
+)
+
+router = APIRouter(prefix="/api/admin", tags=["admin"])
+
+# 允许的上传图片类型：MIME 与扩展名必须同时匹配
+_IMAGE_TYPES = {"image/jpeg": {".jpg", ".jpeg"}, "image/png": {".png"}, "image/webp": {".webp"}}
+_MAX_UPLOAD_BYTES = 5 * 1024 * 1024
+
+
+def admin_inheritor_dto(item: Inheritor) -> InheritorAdminOut:
+    return InheritorAdminOut.model_validate(item)
+
+
+def _get_or_404(db: Session, model: type, item_id: str):
+    item = db.get(model, item_id)
+    if not item:
+        raise HTTPException(404, f"{model.__name__} not found")
+    return item
+
+
+def _load_artifacts(db: Session, ids: list[str]) -> list[Artifact]:
+    """按 id 列表取文物，用于多对多关联的整体替换。"""
+    if not ids:
+        return []
+    return list(db.scalars(select(Artifact).where(Artifact.id.in_(ids))).all())
+
+
+def _load_heritages(db: Session, ids: list[str]) -> list[Heritage]:
+    """按 id 列表取非遗，用于多对多关联的整体替换。"""
+    if not ids:
+        return []
+    return list(db.scalars(select(Heritage).where(Heritage.id.in_(ids))).all())
+
+
+@router.post("/login", response_model=TokenOut)
+def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
+    client_ip = request.client.host if request.client else "unknown"
+    check_login_rate_limit(client_ip)
+    user = db.scalar(select(User).where(User.email == payload.email))
+    # 错误信息不区分「邮箱不存在」与「密码错误」，避免账号枚举
+    if not user or not user.is_admin or not verify_password(payload.password, user.password_hash):
+        raise HTTPException(401, "Invalid email or password")
+    return TokenOut(token=create_access_token(user.id), expires_in=settings.token_expire_hours * 3600)
+
+
+# ---- 反馈管理 ----
+
+
+@router.get("/feedback", response_model=FeedbackPage)
+def list_feedback(
+    status: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    stmt = select(Feedback).order_by(Feedback.created_at.desc())
+    if status:
+        stmt = stmt.where(Feedback.status == status)
+    return paginate(stmt, page, page_size, db, FeedbackOut.model_validate)
+
+
+@router.put("/feedback/{item_id}", response_model=FeedbackOut)
+def update_feedback(
+    item_id: str,
+    payload: FeedbackStatusIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    item = _get_or_404(db, Feedback, item_id)
+    item.status = payload.status
+    db.commit()
+    db.refresh(item)
+    return FeedbackOut.model_validate(item)
+
+
+# ---- 地区 CRUD ----
+
+
+@router.get("/regions", response_model=RegionPage)
+def list_regions(
+    q: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(50, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    stmt = select(Region).order_by(Region.name)
+    if q:
+        stmt = stmt.where(Region.name.ilike(f"%{q}%"))
+    return paginate(stmt, page, page_size, db, region_dto)
+
+
+@router.post("/regions", response_model=RegionOut, status_code=201)
+def create_region(payload: RegionIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    item = Region(**payload.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return region_dto(item)
+
+
+@router.put("/regions/{item_id}", response_model=RegionOut)
+def update_region(
+    item_id: str,
+    payload: RegionIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    item = _get_or_404(db, Region, item_id)
+    for key, value in payload.model_dump().items():
+        setattr(item, key, value)
+    db.commit()
+    db.refresh(item)
+    return region_dto(item)
+
+
+@router.delete("/regions/{item_id}", status_code=204)
+def delete_region(item_id: str, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    db.delete(_get_or_404(db, Region, item_id))
+    db.commit()
+
+
+# ---- 非遗 CRUD ----
+
+
+@router.get("/heritages", response_model=HeritagePage)
+def list_heritages(
+    q: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    stmt = (
+        select(Heritage)
+        .options(
+            selectinload(Heritage.region),
+            selectinload(Heritage.inheritors),
+            selectinload(Heritage.artifacts).selectinload(Artifact.heritages),
+        )
+        .order_by(Heritage.name)
+    )
+    if q:
+        stmt = stmt.where(Heritage.name.ilike(f"%{q}%"))
+    return paginate(stmt, page, page_size, db, heritage_dto)
+
+
+@router.post("/heritages", response_model=HeritageOut, status_code=201)
+def create_heritage(payload: HeritageIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    item = Heritage(**payload.model_dump(exclude={"artifact_ids"}))
+    if payload.artifact_ids is not None:
+        item.artifacts = _load_artifacts(db, payload.artifact_ids)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return heritage_dto(item)
+
+
+@router.put("/heritages/{item_id}", response_model=HeritageOut)
+def update_heritage(
+    item_id: str,
+    payload: HeritageIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    item = _get_or_404(db, Heritage, item_id)
+    for key, value in payload.model_dump(exclude={"artifact_ids"}).items():
+        setattr(item, key, value)
+    # artifact_ids 给了就整体替换，没给（None）保持原有关联不动
+    if payload.artifact_ids is not None:
+        item.artifacts = _load_artifacts(db, payload.artifact_ids)
+    db.commit()
+    db.refresh(item)
+    return heritage_dto(item)
+
+
+@router.delete("/heritages/{item_id}", status_code=204)
+def delete_heritage(item_id: str, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    db.delete(_get_or_404(db, Heritage, item_id))
+    db.commit()
+
+
+# ---- 文物 CRUD ----
+
+
+@router.get("/artifacts", response_model=ArtifactPage)
+def list_artifacts(
+    q: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    stmt = select(Artifact).options(selectinload(Artifact.heritages)).order_by(Artifact.name)
+    if q:
+        stmt = stmt.where(Artifact.name.ilike(f"%{q}%"))
+    return paginate(stmt, page, page_size, db, artifact_dto)
+
+
+@router.post("/artifacts", response_model=ArtifactOut, status_code=201)
+def create_artifact(payload: ArtifactIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    item = Artifact(**payload.model_dump(exclude={"heritage_ids"}))
+    if payload.heritage_ids is not None:
+        item.heritages = _load_heritages(db, payload.heritage_ids)
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return artifact_dto(item)
+
+
+@router.put("/artifacts/{item_id}", response_model=ArtifactOut)
+def update_artifact(
+    item_id: str,
+    payload: ArtifactIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    item = _get_or_404(db, Artifact, item_id)
+    for key, value in payload.model_dump(exclude={"heritage_ids"}).items():
+        setattr(item, key, value)
+    # heritage_ids 给了就整体替换，没给（None）保持原有关联不动
+    if payload.heritage_ids is not None:
+        item.heritages = _load_heritages(db, payload.heritage_ids)
+    db.commit()
+    db.refresh(item)
+    return artifact_dto(item)
+
+
+@router.delete("/artifacts/{item_id}", status_code=204)
+def delete_artifact(item_id: str, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    db.delete(_get_or_404(db, Artifact, item_id))
+    db.commit()
+
+
+# ---- 传承人 CRUD ----
+
+
+@router.get("/inheritors", response_model=InheritorAdminPage)
+def list_inheritors(
+    q: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    stmt = select(Inheritor).order_by(Inheritor.name)
+    if q:
+        stmt = stmt.where(Inheritor.name.ilike(f"%{q}%"))
+    return paginate(stmt, page, page_size, db, admin_inheritor_dto)
+
+
+@router.post("/inheritors", response_model=InheritorAdminOut, status_code=201)
+def create_inheritor(payload: InheritorIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    item = Inheritor(**payload.model_dump())
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return admin_inheritor_dto(item)
+
+
+@router.put("/inheritors/{item_id}", response_model=InheritorAdminOut)
+def update_inheritor(
+    item_id: str,
+    payload: InheritorIn,
+    db: Session = Depends(get_db),
+    admin: User = Depends(get_admin_user),
+):
+    item = _get_or_404(db, Inheritor, item_id)
+    for key, value in payload.model_dump().items():
+        setattr(item, key, value)
+    db.commit()
+    db.refresh(item)
+    return admin_inheritor_dto(item)
+
+
+@router.delete("/inheritors/{item_id}", status_code=204)
+def delete_inheritor(item_id: str, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    db.delete(_get_or_404(db, Inheritor, item_id))
+    db.commit()
+
+
+# ---- 图片上传 ----
+
+
+@router.post("/media", response_model=MediaOut)
+async def upload_media(file: UploadFile, admin: User = Depends(get_admin_user)):
+    ext = Path(file.filename or "").suffix.lower()
+    # MIME 与扩展名双校验，任一不符即拒绝
+    if ext not in _IMAGE_TYPES.get(file.content_type or "", set()):
+        raise HTTPException(415, "Only jpg/png/webp images are allowed")
+    data = await file.read()
+    if len(data) > _MAX_UPLOAD_BYTES:
+        raise HTTPException(413, "Image must be 5MB or smaller")
+    media_dir = Path(settings.media_dir)
+    media_dir.mkdir(parents=True, exist_ok=True)
+    filename = f"{uuid4().hex}{ext}"
+    (media_dir / filename).write_bytes(data)
+    return MediaOut(url=f"/media/{filename}")

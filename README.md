@@ -74,6 +74,14 @@ npm run api:types
 npm run build
 ```
 
+## 管理后台
+
+- **地址**：`/admin`(公开站不提供入口链接，直接访问该路径）;`robots.txt` 已 disallow。
+- **建号**：后端首次启动时，若配置了 `RR_ADMIN_EMAIL` 与 `RR_ADMIN_PASSWORD` 且库中无管理员，自动创建单管理员（幂等）；不提供注册与找回密码。
+- **登录**：签发 JWT（默认 12 小时有效，经 `RR_TOKEN_EXPIRE_HOURS` 调整），登录接口按 IP 限流（每分钟 5 次）。
+- **密钥**：`RR_SECRET_KEY` 生产环境必须显式配置；缺省时每次启动随机生成，重启后所有已签发 token 失效。
+- **功能**：反馈审核（状态流转：待处理/已采纳/已回复/已忽略），非遗/文物/传承人/地区 CRUD，图片上传（jpg/png/webp ≤ 5MB，存 `backend/media/`，经 `/media/` 访问；该目录不入库）。
+
 ### 数据库迁移策略
 
 - **初始迁移已生成**：`migrations/versions/` 下已有一条干净的 `initial` 迁移，对应当前已对齐计划书 7.2 的模型。
