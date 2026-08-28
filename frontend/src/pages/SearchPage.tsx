@@ -9,7 +9,7 @@ import { api, type HeritageOut, type ArtifactOut } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
 import type { ReactNode } from 'react'
 
-function highlight(text: string | null, kw: string): ReactNode {
+function highlight(text: string | null | undefined, kw: string): ReactNode {
   if (!text || !kw) return text ?? ''
   const lowered = text.toLowerCase()
   const lowKw = kw.toLowerCase()
