@@ -1,4 +1,5 @@
 """Pydantic API 模型。"""
+
 from datetime import datetime
 from typing import Generic, Literal, TypeVar
 

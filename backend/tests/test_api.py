@@ -1,10 +1,10 @@
 """API 集成测试。"""
 
-import seed as seed_module
 from sqlalchemy import func, select
 
 from app.auth import FEEDBACK_MAX_ATTEMPTS
 from app.models import Artifact, Heritage, Inheritor, Region
+import seed as seed_module
 
 
 def insert_sample_data(session_factory) -> None:

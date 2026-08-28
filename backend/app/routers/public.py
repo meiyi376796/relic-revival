@@ -107,7 +107,12 @@ def regions(page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=100)
 
 
 @router.get("/search", response_model=SearchResult)
-def search(q: str = Query(min_length=1), page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
+def search(
+    q: str = Query(min_length=1),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    db: Session = Depends(get_db),
+):
     like = f"%{q}%"
     heritage_cond = or_(
         Heritage.name.ilike(like),

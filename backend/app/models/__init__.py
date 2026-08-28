@@ -1,5 +1,6 @@
 """SQLAlchemy 领域模型。"""
-from datetime import datetime, timezone
+
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Table, Text, false, func
@@ -9,11 +10,12 @@ from app.database import Base
 
 
 def now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def pk() -> str:
     return str(uuid4())
+
 
 heritage_tags = Table(
     "heritage_tags", Base.metadata,
@@ -31,13 +33,19 @@ heritage_artifacts = Table(
     Column("artifact_id", ForeignKey("artifacts.id", ondelete="CASCADE"), primary_key=True),
 )
 
+
 class Timestamped:
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=pk)
     source: Mapped[str | None] = mapped_column(Text)
     license: Mapped[str | None] = mapped_column(String(255))
     status: Mapped[str] = mapped_column(String(32), default="demo", server_default="demo", index=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, server_default=func.now(), nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now, server_default=func.now(), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, onupdate=now, server_default=func.now(), nullable=False
+    )
+
 
 class Region(Timestamped, Base):
     __tablename__ = "regions"
@@ -48,6 +56,7 @@ class Region(Timestamped, Base):
     latitude: Mapped[float | None] = mapped_column(Float)
     level: Mapped[str | None] = mapped_column(String(16))
     heritages: Mapped[list["Heritage"]] = relationship(back_populates="region")
+
 
 class Heritage(Timestamped, Base):
     __tablename__ = "heritages"
@@ -65,6 +74,7 @@ class Heritage(Timestamped, Base):
     media: Mapped[list["Media"]] = relationship(back_populates="heritage", cascade="all, delete-orphan")
     tags: Mapped[list["Tag"]] = relationship(secondary=heritage_tags, back_populates="heritages")
 
+
 class Inheritor(Timestamped, Base):
     __tablename__ = "inheritors"
     name: Mapped[str] = mapped_column(String(120))
@@ -72,6 +82,7 @@ class Inheritor(Timestamped, Base):
     avatar: Mapped[str | None] = mapped_column(String(255))
     heritage_id: Mapped[str] = mapped_column(ForeignKey("heritages.id", ondelete="CASCADE"))
     heritage: Mapped[Heritage] = relationship(back_populates="inheritors")
+
 
 class Artifact(Timestamped, Base):
     __tablename__ = "artifacts"
@@ -87,6 +98,7 @@ class Artifact(Timestamped, Base):
     media: Mapped[list["Media"]] = relationship(back_populates="artifact", cascade="all, delete-orphan")
     tags: Mapped[list["Tag"]] = relationship(secondary=artifact_tags, back_populates="artifacts")
 
+
 class Media(Timestamped, Base):
     __tablename__ = "media"
     url: Mapped[str | None] = mapped_column(Text)
@@ -98,6 +110,7 @@ class Media(Timestamped, Base):
     heritage: Mapped[Heritage | None] = relationship(back_populates="media")
     artifact: Mapped[Artifact | None] = relationship(back_populates="media")
 
+
 class Feedback(Timestamped, Base):
     __tablename__ = "feedback"
     message: Mapped[str] = mapped_column(Text)
@@ -108,6 +121,7 @@ class Feedback(Timestamped, Base):
     target_type: Mapped[str | None] = mapped_column(String(32))
     target_id: Mapped[str | None] = mapped_column(String(36))
 
+
 class User(Timestamped, Base):
     __tablename__ = "users"
     email: Mapped[str] = mapped_column(String(255), unique=True)
@@ -115,10 +129,12 @@ class User(Timestamped, Base):
     password_hash: Mapped[str | None] = mapped_column(String(255))
     is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 
+
 class Tag(Timestamped, Base):
     __tablename__ = "tags"
     name: Mapped[str] = mapped_column(String(80), unique=True)
     heritages: Mapped[list[Heritage]] = relationship(secondary=heritage_tags, back_populates="tags")
     artifacts: Mapped[list[Artifact]] = relationship(secondary=artifact_tags, back_populates="tags")
 
-__all__ = ["Region", "Heritage", "Inheritor", "Artifact", "Media", "Feedback", "User", "Tag"]
+
+__all__ = ["Artifact", "Feedback", "Heritage", "Inheritor", "Media", "Region", "Tag", "User"]

@@ -4,11 +4,10 @@ import hashlib
 import hmac
 import secrets
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 from fastapi import Depends, HTTPException, Request
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -71,7 +70,7 @@ def verify_password(password: str, stored: str | None) -> bool:
 
 def create_access_token(user_id: str) -> str:
     """签发 HS256 JWT，payload 含 sub（用户 id）与 exp。"""
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     payload = {"sub": user_id, "iat": now, "exp": now + timedelta(hours=settings.token_expire_hours)}
     return jwt.encode(payload, settings.secret_key, algorithm="HS256")
 
@@ -84,7 +83,7 @@ def get_admin_user(request: Request, db: Session = Depends(get_db)) -> User:
     try:
         payload = jwt.decode(token, settings.secret_key, algorithms=["HS256"])
     except jwt.PyJWTError:
-        raise HTTPException(401, "Invalid or expired token")
+        raise HTTPException(401, "Invalid or expired token") from None
     user = db.get(User, str(payload.get("sub", "")))
     if not user or not user.is_admin:
         raise HTTPException(401, "Invalid or expired token")
@@ -98,11 +97,11 @@ def reset_rate_limits() -> None:
 
 
 __all__ = [
-    "hash_password",
-    "verify_password",
+    "check_feedback_rate_limit",
+    "check_login_rate_limit",
     "create_access_token",
     "get_admin_user",
-    "check_login_rate_limit",
-    "check_feedback_rate_limit",
+    "hash_password",
     "reset_rate_limits",
+    "verify_password",
 ]

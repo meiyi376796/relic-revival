@@ -23,6 +23,7 @@ def session_factory():
 @pytest.fixture()
 def client(session_factory):
     """绑定当前用例内存库的 TestClient；限流计数一并重置，用例后摘掉 override。"""
+
     def override_db():
         db = session_factory()
         try:

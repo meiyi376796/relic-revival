@@ -5,9 +5,9 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+import app.models  # noqa: F401  确保所有模型注册到 Base.metadata
 from app.config import settings
 from app.database import Base
-import app.models  # noqa: F401  确保所有模型注册到 Base.metadata
 
 config = context.config
 if config.config_file_name:
