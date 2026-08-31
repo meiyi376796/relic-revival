@@ -1,4 +1,4 @@
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import SectionHeading from '../components/SectionHeading'
 import Chip from '../components/Chip'
@@ -9,11 +9,15 @@ import Seal from '../components/Seal'
 import { api } from '../lib/api'
 import { buildGroups } from '../lib/regions'
 import { useFetch } from '../hooks/useApi'
+import { useMeta } from '../hooks/useMeta'
 
 // 地图仅首页使用且体积较大（ECharts），按需加载，避免拖慢首屏
 const ChinaMap = lazy(() => import('../components/ChinaMap'))
 
+const lgQuery = window.matchMedia('(min-width: 1024px)')
+
 export default function Home() {
+  useMeta()
   const { data, loading, error, refetch } = useFetch(() => api.heritages(1, 100))
   const heritages = useMemo(() => data?.items ?? [], [data])
   const groups = useMemo(() => buildGroups(heritages, true), [heritages])
@@ -21,6 +25,14 @@ export default function Home() {
   const [category, setCategory] = useState<string | null>(null)
   const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null)
   const [mobileMapOpen, setMobileMapOpen] = useState(false)
+  // 移动端列表优先：展开舆图时才挂载地图
+  const [mapMounted, setMapMounted] = useState(false)
+  const [isLg, setIsLg] = useState(() => lgQuery.matches)
+  useEffect(() => {
+    const onChange = () => setIsLg(lgQuery.matches)
+    lgQuery.addEventListener('change', onChange)
+    return () => lgQuery.removeEventListener('change', onChange)
+  }, [])
 
   const eras = useMemo(
     () => [...new Set(heritages.map((h) => h.era).filter(Boolean))] as string[],
@@ -120,7 +132,10 @@ export default function Home() {
           <div className="order-2 lg:order-1">
             <button
               className="mb-3 w-full border border-ink/25 bg-surface px-3 py-2 text-left font-mono text-xs tracking-widest text-ink/70 lg:hidden"
-              onClick={() => setMobileMapOpen((v) => !v)}
+              onClick={() => {
+                setMobileMapOpen((v) => !v)
+                setMapMounted(true)
+              }}
             >
               {mobileMapOpen ? '收起舆图 ▲' : '展开舆图 ▼'}
             </button>
@@ -141,7 +156,7 @@ export default function Home() {
                     ) : undefined
                   }
                 />
-              ) : (
+              ) : isLg || mapMounted ? (
                 <Suspense fallback={<Skeleton className="h-[520px] w-full" />}>
                   <ChinaMap
                     heritages={filtered}
@@ -149,9 +164,9 @@ export default function Home() {
                     onSelectRegion={(g) => setSelectedRegionId(g?.region.id ?? null)}
                   />
                 </Suspense>
-              )}
+              ) : null}
             </div>
-            <p className="mt-2 text-[11px] leading-relaxed text-rub">
+            <p className="mt-2 text-[11px] leading-relaxed text-stone">
               地图为开发演示底图，上线前将替换为带审图号标准底图；点位坐标为演示数据。
             </p>
           </div>
@@ -176,7 +191,7 @@ export default function Home() {
                           active ? 'text-cinnabar' : 'hover:text-cinnabar'
                         }`}
                       >
-                        <span className="font-mono text-[11px] text-rub">{String(i + 1).padStart(2, '0')}</span>
+                        <span className="font-mono text-[11px] text-stone">{String(i + 1).padStart(2, '0')}</span>
                         <span className="flex-1 font-serif text-[15px] font-bold tracking-tight">
                           {g.region.name || '未命名'}
                         </span>
@@ -188,7 +203,7 @@ export default function Home() {
                             <li key={h.id}>
                               <Link to={`/heritage/${h.id}`} className="text-sm text-ink/80 transition-colors hover:text-cinnabar">
                                 {h.name}
-                                <span className="text-xs text-rub"> · {h.era || '待核验'}</span>
+                                <span className="text-xs text-stone"> · {h.era || '待核验'}</span>
                               </Link>
                             </li>
                           ))}

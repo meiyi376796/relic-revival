@@ -7,6 +7,7 @@ import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api, type HeritageOut, type ArtifactOut } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
+import { useMeta } from '../hooks/useMeta'
 import type { ReactNode } from 'react'
 
 function highlight(text: string | null | undefined, kw: string): ReactNode {
@@ -33,23 +34,26 @@ function highlight(text: string | null | undefined, kw: string): ReactNode {
 }
 
 const SUGGESTIONS = ['演示', '宋代', '传统技艺']
+const META = { subtitle: '按名称、时代、类别或内容检索，结果分非遗与文物两组呈现。' }
 
 export default function SearchPage() {
   const [params, setParams] = useSearchParams()
   const q = params.get('q') ?? ''
+  const kw = q.trim()
+  useMeta(kw ? `检索「${kw}」` : '检索', META.subtitle)
   const { data, loading, error, refetch } = useFetch(
-    () => (q.trim() ? api.search(q.trim()) : Promise.resolve({ heritages: { items: [], total: 0 } as never, artifacts: { items: [], total: 0 } as never })),
-    [q],
+    () => (kw ? api.search(kw) : Promise.resolve({ heritages: { items: [], total: 0 } as never, artifacts: { items: [], total: 0 } as never })),
+    [kw],
   )
   const heritages = (data?.heritages?.items as HeritageOut[]) ?? []
   const artifacts = (data?.artifacts?.items as ArtifactOut[]) ?? []
   const empty = !loading && !error && heritages.length === 0 && artifacts.length === 0
 
-  const noQuery = !q.trim()
+  const noQuery = !kw
 
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-12">
-      <PageHeader slip="检索" title="检索非遗 · 文物" subtitle="按名称、时代、类别或内容检索，结果分非遗与文物两组呈现。" />
+      <PageHeader slip="检索" title="检索非遗 · 文物" subtitle={META.subtitle} />
 
       <div className="mt-8">
         <SearchBar
@@ -60,7 +64,7 @@ export default function SearchPage() {
         />
         {noQuery && (
           <div className="mt-3 flex items-center gap-3 text-sm text-stone">
-            <span className="font-mono text-xs tracking-widest text-rub">试试</span>
+            <span className="font-mono text-xs tracking-widest text-stone">试试</span>
             {SUGGESTIONS.map((s) => (
               <button key={s} onClick={() => setParams({ q: s })} className="font-kai text-ink/70 underline-offset-4 transition-colors hover:text-cinnabar hover:underline">
                 {s}

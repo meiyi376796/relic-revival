@@ -35,7 +35,7 @@ export default function CoverImage({ src, title, className = '' }: CoverImagePro
     <div className={`${aspect} border border-ink/25 bg-surface p-2 ${className}`}>
       <div className="flex h-full w-full flex-col items-center justify-center gap-2 border border-stone/30">
         <span className="font-serif text-5xl font-black text-stone/70">{first}</span>
-        <span className="font-kai text-xs tracking-[0.3em] text-rub">图像待补</span>
+        <span className="font-kai text-xs tracking-[0.3em] text-stone">图像待补</span>
       </div>
     </div>
   )

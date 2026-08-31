@@ -1,11 +1,18 @@
 import { Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import SectionHeading from '../components/SectionHeading'
+import { useMeta } from '../hooks/useMeta'
+
+const META = {
+  title: '关于本项目',
+  subtitle: '「文物 + 非遗」共生关系的科普传播站。',
+}
 
 export default function AboutPage() {
+  useMeta(META.title, META.subtitle)
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-12">
-      <PageHeader slip="关于" title="关于本项目" subtitle="「文物 + 非遗」共生关系的科普传播站。" />
+      <PageHeader slip="关于" title={META.title} subtitle={META.subtitle} />
 
       <section className="mt-12 max-w-3xl">
         <SectionHeading eyebrow="缘起" title="我们在做什么" />

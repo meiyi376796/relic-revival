@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import Seal from '../components/Seal'
+import { useMeta } from '../hooks/useMeta'
 
 export default function NotFound() {
+  useMeta('页面不存在')
   return (
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-20 text-center">
       <div className="slab mx-auto flex max-w-md flex-col items-center gap-5 px-8 py-16">

@@ -7,11 +7,13 @@ import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
+import { summarize, useMeta } from '../hooks/useMeta'
 import DetailSection from '../components/DetailSection'
 
 export default function ArtifactDetail() {
   const { id = '' } = useParams()
   const { data: item, loading, error, refetch } = useFetch(() => api.artifact(id), [id])
+  useMeta(item?.name, item?.description ? summarize(item.description) : null)
 
   if (loading) {
     return (

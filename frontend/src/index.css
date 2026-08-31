@@ -10,8 +10,8 @@
   --color-paper: #eeebe0; /* 宣纸 · 页面底色 */
   --color-surface: #f7f4ea; /* 新宣 · 卡片与册页 */
   --color-ink: #24221b; /* 松烟墨 · 正文与拓片底 */
-  --color-stone: #6e7873; /* 青石 · 次级文字与线 */
-  --color-rub: #a9a495; /* 拓灰 · 注释与占位 */
+  --color-stone: #636c68; /* 青石 · 次级文字与线 */
+  --color-rub: #a9a495; /* 拓灰 · 占位与装饰 */
   --color-cinnabar: #9e3b2c; /* 朱砂 · 仅印章 / 点位 / 朱批 */
 
   --font-serif: "Noto Serif SC", "Songti SC", "STSong", serif;

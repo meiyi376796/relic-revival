@@ -5,10 +5,17 @@ import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
+import { useMeta } from '../hooks/useMeta'
 
 type Options = { value: string; label: string }
 
+const META = {
+  title: '非遗名录',
+  subtitle: '按地区、类别、时代查阅非遗技艺；点击进入详情可查看其关联文物。',
+}
+
 export default function HeritageList() {
+  useMeta(META.title, META.subtitle)
   const { data, loading, error, refetch } = useFetch(() => api.heritages(1, 100))
   const list = useMemo(() => data?.items ?? [], [data])
 
@@ -52,8 +59,8 @@ export default function HeritageList() {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-12">
       <PageHeader
         slip="非遗名录"
-        title="非遗名录"
-        subtitle="按地区、类别、时代查阅非遗技艺；点击进入详情可查看其关联文物。"
+        title={META.title}
+        subtitle={META.subtitle}
         meta={<span className="font-mono text-xs tracking-widest text-stone">共收录 {list.length} 项</span>}
       />
 
@@ -94,7 +101,7 @@ export default function HeritageList() {
         </div>
       ) : (
         <>
-          <p className="mt-6 font-mono text-xs tracking-widest text-rub">显示 {filtered.length} 项</p>
+          <p className="mt-6 font-mono text-xs tracking-widest text-stone">显示 {filtered.length} 项</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((h) => (
               <HeritageCard key={h.id} item={h} />

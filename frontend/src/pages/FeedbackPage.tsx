@@ -3,6 +3,7 @@ import { useSearchParams, Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Seal from '../components/Seal'
 import { api } from '../lib/api'
+import { useMeta } from '../hooks/useMeta'
 import type { components } from '../api/generated'
 
 type FeedbackCreate = components['schemas']['FeedbackCreate']
@@ -23,7 +24,13 @@ function Field({ label, children, required }: { label: string; children: React.R
 
 const inputCls = 'input w-full'
 
+const META = {
+  title: '反馈与纠错',
+  subtitle: '发现信息有误、想补充素材或提出建议？提交后内容团队会核实并处理。',
+}
+
 export default function FeedbackPage() {
+  useMeta(META.title, META.subtitle)
   const [params] = useSearchParams()
   const target = params.get('target') ?? ''
   const targetType = params.get('type') ?? undefined
@@ -92,8 +99,8 @@ export default function FeedbackPage() {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-12">
       <PageHeader
         slip="反馈"
-        title="反馈与纠错"
-        subtitle="发现信息有误、想补充素材或提出建议？提交后内容团队会核实并处理。"
+        title={META.title}
+        subtitle={META.subtitle}
       />
 
       <form onSubmit={submit} className="mt-10 max-w-2xl space-y-7" noValidate>
@@ -125,7 +132,7 @@ export default function FeedbackPage() {
             placeholder="请尽量具体描述问题或想补充的内容……"
             className={`${inputCls} resize-y leading-7`}
           />
-          <div className="mt-1 text-right font-mono text-xs text-rub">{message.length} / 5000</div>
+          <div className="mt-1 text-right font-mono text-xs text-stone">{message.length} / 5000</div>
           {touched && !messageValid && (
             <p className="mt-1 text-xs text-cinnabar">请填写反馈内容。</p>
           )}

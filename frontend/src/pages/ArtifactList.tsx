@@ -5,9 +5,16 @@ import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
+import { useMeta } from '../hooks/useMeta'
 import { FilterSelect } from './HeritageList'
 
+const META = {
+  title: '文物典藏',
+  subtitle: '从器物出发，回溯其工艺与技艺来源；点击进入详情可查看关联非遗。',
+}
+
 export default function ArtifactList() {
+  useMeta(META.title, META.subtitle)
   const { data, loading, error, refetch } = useFetch(() => api.artifacts(1, 100))
   const list = useMemo(() => data?.items ?? [], [data])
 
@@ -45,8 +52,8 @@ export default function ArtifactList() {
     <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-12">
       <PageHeader
         slip="文物典藏"
-        title="文物典藏"
-        subtitle="从器物出发，回溯其工艺与技艺来源；点击进入详情可查看关联非遗。"
+        title={META.title}
+        subtitle={META.subtitle}
         meta={<span className="font-mono text-xs tracking-widest text-stone">共收录 {list.length} 件</span>}
       />
 
@@ -93,7 +100,7 @@ export default function ArtifactList() {
         </div>
       ) : (
         <>
-          <p className="mt-6 font-mono text-xs tracking-widest text-rub">显示 {filtered.length} 件</p>
+          <p className="mt-6 font-mono text-xs tracking-widest text-stone">显示 {filtered.length} 件</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((a) => (
               <ArtifactCard key={a.id} item={a} />
