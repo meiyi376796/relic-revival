@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Chip from '../components/Chip'
 import CoverImage from '../components/CoverImage'
 import DyadCard from '../components/DyadCard'
+import ArtifactCard from '../components/ArtifactCard'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
@@ -14,6 +16,20 @@ export default function ArtifactDetail() {
   const { id = '' } = useParams()
   const { data: item, loading, error, refetch } = useFetch(() => api.artifact(id), [id])
   useMeta(item?.name, item?.description ? summarize(item.description) : null)
+  const { data: all } = useFetch(() => api.artifacts(1, 100), [])
+  const related = useMemo(() => {
+    if (!item || !all) return []
+    return all.items
+      .filter((a) => a.id !== item.id)
+      .map((a) => ({
+        a,
+        score: (a.category && a.category === item.category ? 1 : 0) + (a.era && a.era === item.era ? 1 : 0),
+      }))
+      .filter((r) => r.score > 0)
+      .sort((x, y) => y.score - x.score)
+      .slice(0, 3)
+      .map((r) => r.a)
+  }, [item, all])
 
   if (loading) {
     return (
@@ -107,6 +123,16 @@ export default function ArtifactDetail() {
           </Link>
         </aside>
       </div>
+
+      {related.length > 0 && (
+        <DetailSection eyebrow="延伸" title="相关推荐">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((a) => (
+              <ArtifactCard key={a.id} item={a} />
+            ))}
+          </div>
+        </DetailSection>
+      )}
     </div>
   )
 }

@@ -1,8 +1,10 @@
+import { useMemo } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import PageHeader from '../components/PageHeader'
 import Chip from '../components/Chip'
 import CoverImage from '../components/CoverImage'
 import DyadCard from '../components/DyadCard'
+import HeritageCard from '../components/HeritageCard'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import Seal from '../components/Seal'
@@ -15,6 +17,23 @@ export default function HeritageDetail() {
   const { id = '' } = useParams()
   const { data: item, loading, error, refetch } = useFetch(() => api.heritage(id), [id])
   useMeta(item?.name, item?.description ? summarize(item.description) : null)
+  const { data: all } = useFetch(() => api.heritages(1, 100), [])
+  const related = useMemo(() => {
+    if (!item || !all) return []
+    return all.items
+      .filter((h) => h.id !== item.id)
+      .map((h) => ({
+        h,
+        score:
+          (h.region?.id && h.region.id === item.region?.id ? 2 : 0) +
+          (h.category && h.category === item.category ? 1 : 0) +
+          (h.era && h.era === item.era ? 1 : 0),
+      }))
+      .filter((r) => r.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map((r) => r.h)
+  }, [item, all])
 
   if (loading) {
     return (
@@ -117,6 +136,16 @@ export default function HeritageDetail() {
           </Link>
         </aside>
       </div>
+
+      {related.length > 0 && (
+        <DetailSection eyebrow="延伸" title="相关推荐">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {related.map((h) => (
+              <HeritageCard key={h.id} item={h} />
+            ))}
+          </div>
+        </DetailSection>
+      )}
     </div>
   )
 }
