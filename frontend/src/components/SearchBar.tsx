@@ -14,7 +14,7 @@ export default function SearchBar({ size = 'sm', initial = '', autoFocus, onNavi
     if (onNavigate) onNavigate(value)
     else navigate(`/search?q=${encodeURIComponent(value)}`)
   }
-  const sizing = size === 'lg' ? 'input-lg flex-1' : 'w-28 sm:w-56'
+  const sizing = size === 'lg' ? 'input-lg flex-1 min-w-0' : 'w-28 sm:w-56'
   const btnSize = size === 'lg' ? 'btn-lg' : ''
   const layout = size === 'lg' ? 'flex w-full' : 'inline-flex'
   return (
