@@ -119,7 +119,7 @@ export default function AdminInheritorsPage() {
       { label: '所属非遗', render: (i) => nameOf(i.heritage_id) },
       {
         label: '简介',
-        render: (i) => <span className="clamp-2 block max-w-72 text-[var(--adm-dim)]">{i.bio ?? '—'}</span>,
+        render: (i) => <span className="line-clamp-2 block max-w-72 text-[var(--adm-dim)]">{i.bio ?? '—'}</span>,
       },
       { label: '状态', render: (i) => <StatusBadge status={i.status} /> },
     ],

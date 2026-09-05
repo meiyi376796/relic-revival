@@ -116,7 +116,7 @@ export default function SearchPage() {
                     {h.era && <Chip label={h.era} />}
                     {h.category && <Chip label={h.category} />}
                   </div>
-                  <p className="clamp-2 mt-2 text-sm leading-relaxed text-ink/70">
+                  <p className="line-clamp-2 mt-2 text-sm leading-relaxed text-ink/70">
                     {highlight(h.description, q)}
                   </p>
                 </div>
@@ -134,7 +134,7 @@ export default function SearchPage() {
                     {a.era && <Chip label={a.era} />}
                     {a.category && <Chip label={a.category} />}
                   </div>
-                  <p className="clamp-2 mt-2 text-sm leading-relaxed text-ink/70">
+                  <p className="line-clamp-2 mt-2 text-sm leading-relaxed text-ink/70">
                     {highlight(a.description, q)}
                   </p>
                 </div>

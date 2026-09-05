@@ -152,7 +152,7 @@ const config: ResourceConfig<ArtifactOut, Draft, ArtifactIn> = {
     {
       label: '关联非遗',
       render: (a) => (
-        <span className="clamp-2 max-w-56 text-[var(--adm-dim)]">
+        <span className="line-clamp-2 max-w-56 text-[var(--adm-dim)]">
           {a.heritages.length ? a.heritages.map((h) => h.name).join('、') : '—'}
         </span>
       ),

@@ -19,7 +19,7 @@ export default function ArtifactCard({ item }: { item: ArtifactOut }) {
         {item.category && <Chip label={item.category} />}
       </div>
       {item.description && (
-        <p className="clamp-2 mt-2 text-sm leading-relaxed text-ink/70">{item.description}</p>
+        <p className="line-clamp-2 mt-2 text-sm leading-relaxed text-ink/70">{item.description}</p>
       )}
       <div className="mt-3 border-t border-ink/15 pt-2 font-kai text-xs text-stone">
         现藏：{item.current_location || '待核验'}

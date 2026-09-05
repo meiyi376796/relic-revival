@@ -221,7 +221,7 @@ export default function AdminFeedbackPage() {
                     <td className="max-w-72 px-4 py-3 align-top">
                       <button
                         onClick={() => setDetail(item)}
-                        className={`clamp-2 text-left transition-colors hover:text-[var(--adm-cinnabar)] ${
+                        className={`line-clamp-2 text-left transition-colors hover:text-[var(--adm-cinnabar)] ${
                           item.status === 'pending' ? 'font-medium text-[var(--adm-text)]' : 'text-[var(--adm-dim)]'
                         }`}
                       >
