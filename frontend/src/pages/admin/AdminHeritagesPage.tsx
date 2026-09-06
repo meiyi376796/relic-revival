@@ -1,5 +1,5 @@
 import ResourcePage, { type ResourceConfig } from '../../components/admin/ResourcePage'
-import { CheckList, Field, FormSection, ImageField, StatusSelect } from '../../components/admin/fields'
+import { CheckList, Field, FormSection, GalleryField, ImageField, StatusSelect } from '../../components/admin/fields'
 import StatusBadge from '../../components/admin/Badge'
 import { useFetch } from '../../hooks/useApi'
 import { adminApi, type HeritageOut } from '../../lib/api'
@@ -14,6 +14,7 @@ type Draft = {
   description: string
   contemporary: string
   cover_image: string
+  media_urls: string[]
   sort: string
   status: string
   region_id: string
@@ -29,6 +30,7 @@ const emptyDraft = (): Draft => ({
   description: '',
   contemporary: '',
   cover_image: '',
+  media_urls: [],
   sort: '0',
   status: 'demo',
   region_id: '',
@@ -43,6 +45,7 @@ function toDraft(h: HeritageOut): Draft {
     description: h.description ?? '',
     contemporary: h.contemporary ?? '',
     cover_image: h.cover_image ?? '',
+    media_urls: h.media.map((m) => m.url),
     sort: String(h.sort),
     status: h.status,
     region_id: h.region?.id ?? '',
@@ -58,6 +61,8 @@ function toBody(d: Draft): HeritageIn {
     description: d.description.trim() || null,
     contemporary: d.contemporary.trim() || null,
     cover_image: d.cover_image.trim() || null,
+    // 图集总是整体提交：draft 从现有数据初始化，空数组即清空
+    media_urls: d.media_urls,
     sort: Number.parseInt(d.sort, 10) || 0,
     status: d.status,
     region_id: d.region_id || null,
@@ -110,6 +115,9 @@ function HeritageForm({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft
       <FormSection title="图文" />
       <Field label="封面图">
         <ImageField value={draft.cover_image} onChange={(url) => patch({ cover_image: url })} />
+      </Field>
+      <Field label="图集">
+        <GalleryField value={draft.media_urls} onChange={(urls) => patch({ media_urls: urls })} />
       </Field>
       <Field label="简介">
         <textarea

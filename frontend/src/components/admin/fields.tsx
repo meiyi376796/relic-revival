@@ -42,8 +42,10 @@ export function FormSection({ title }: { title: string }) {
   )
 }
 
-/** 封面图：可手填地址，也可选文件上传（jpg/png/webp ≤5MB），带缩略预览。 */
-export function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+const IMAGE_ACCEPT = 'image/jpeg,image/png,image/webp'
+
+/** 图片上传公共逻辑：选文件、调上传接口、维护 uploading/error。 */
+function useImageUpload(onDone: (url: string) => void) {
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -55,13 +57,19 @@ export function ImageField({ value, onChange }: { value: string; onChange: (url:
     setError(null)
     try {
       const res = await adminApi.uploadMedia(file)
-      onChange(res.url)
+      onDone(res.url)
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : '上传失败，请稍后重试')
     } finally {
       setUploading(false)
     }
   }
+  return { uploading, error, pick }
+}
+
+/** 封面图：可手填地址，也可选文件上传（jpg/png/webp ≤5MB），带缩略预览。 */
+export function ImageField({ value, onChange }: { value: string; onChange: (url: string) => void }) {
+  const { uploading, error, pick } = useImageUpload(onChange)
 
   return (
     <div className="space-y-2">
@@ -74,18 +82,44 @@ export function ImageField({ value, onChange }: { value: string; onChange: (url:
         />
         <label className={`adm-btn adm-btn-outline shrink-0 ${uploading ? 'pointer-events-none opacity-50' : ''}`}>
           {uploading ? '上传中…' : '上传图片'}
-          <input
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            disabled={uploading}
-            onChange={pick}
-          />
+          <input type="file" accept={IMAGE_ACCEPT} className="hidden" disabled={uploading} onChange={pick} />
         </label>
       </div>
       {value && (
         <img src={value} alt="图片预览" className="h-24 w-24 border border-[var(--adm-line-strong)] object-cover" />
       )}
+      {error && <p className="text-xs text-[var(--adm-cinnabar)]">{error}</p>}
+    </div>
+  )
+}
+
+/** 图集：多张图片逐个上传，缩略图可移除；列表顺序即展示顺序。 */
+export function GalleryField({ value, onChange }: { value: string[]; onChange: (urls: string[]) => void }) {
+  const { uploading, error, pick } = useImageUpload((url) => onChange(value.includes(url) ? value : [...value, url]))
+
+  return (
+    <div className="space-y-2">
+      <div className="flex flex-wrap gap-2">
+        {value.map((u, i) => (
+          <div key={u} className="relative">
+            <img src={u} alt={`图集第 ${i + 1} 张`} className="h-24 w-24 border border-[var(--adm-line-strong)] object-cover" />
+            <button
+              type="button"
+              aria-label={`移除第 ${i + 1} 张`}
+              onClick={() => onChange(value.filter((x) => x !== u))}
+              className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-[var(--adm-text)] text-xs leading-none text-[var(--adm-panel)]"
+            >
+              ×
+            </button>
+          </div>
+        ))}
+        <label
+          className={`flex h-24 w-24 cursor-pointer items-center justify-center border border-dashed border-[var(--adm-line-strong)] text-xs text-[var(--adm-dim)] ${uploading ? 'pointer-events-none opacity-50' : ''}`}
+        >
+          {uploading ? '上传中…' : '+ 上传'}
+          <input type="file" accept={IMAGE_ACCEPT} className="hidden" disabled={uploading} onChange={pick} />
+        </label>
+      </div>
       {error && <p className="text-xs text-[var(--adm-cinnabar)]">{error}</p>}
     </div>
   )

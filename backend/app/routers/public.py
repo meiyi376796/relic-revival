@@ -64,6 +64,7 @@ def heritages(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=10
             selectinload(Heritage.region),
             selectinload(Heritage.inheritors),
             selectinload(Heritage.artifacts).selectinload(Artifact.heritages),
+            selectinload(Heritage.media),
         )
         .order_by(Heritage.name)
     )
@@ -78,6 +79,7 @@ def heritage_detail(item_id: str, db: Session = Depends(get_db)):
             selectinload(Heritage.region),
             selectinload(Heritage.inheritors),
             selectinload(Heritage.artifacts).selectinload(Artifact.heritages),
+            selectinload(Heritage.media),
         )
         .where(Heritage.id == item_id)
     )
@@ -89,13 +91,13 @@ def heritage_detail(item_id: str, db: Session = Depends(get_db)):
 
 @router.get("/artifacts", response_model=ArtifactPage)
 def artifacts(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
-    stmt = select(Artifact).options(selectinload(Artifact.heritages)).order_by(Artifact.name)
+    stmt = select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).order_by(Artifact.name)
     return paginate(stmt, page, page_size, db, artifact_dto)
 
 
 @router.get("/artifacts/{item_id}", response_model=ArtifactOut)
 def artifact_detail(item_id: str, db: Session = Depends(get_db)):
-    item = db.scalar(select(Artifact).options(selectinload(Artifact.heritages)).where(Artifact.id == item_id))
+    item = db.scalar(select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).where(Artifact.id == item_id))
     if not item:
         raise HTTPException(404, "Artifact not found")
     return artifact_dto(item)
@@ -132,13 +134,14 @@ def search(
             selectinload(Heritage.region),
             selectinload(Heritage.inheritors),
             selectinload(Heritage.artifacts).selectinload(Artifact.heritages),
+            selectinload(Heritage.media),
         )
         .where(heritage_cond)
         .order_by(Heritage.name)
     )
     artifact_stmt = (
         select(Artifact)
-        .options(selectinload(Artifact.heritages))
+        .options(selectinload(Artifact.heritages), selectinload(Artifact.media))
         .where(artifact_cond)
         .order_by(Artifact.name)
     )

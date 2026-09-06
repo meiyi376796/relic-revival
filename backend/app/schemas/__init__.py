@@ -49,6 +49,10 @@ class HeritageBrief(APIModel):
     status: str
 
 
+class MediaOut(APIModel):
+    url: str
+
+
 class ArtifactOut(APIModel):
     id: str
     name: str
@@ -61,6 +65,7 @@ class ArtifactOut(APIModel):
     cover_image: str | None = None
     status: str
     heritages: list[HeritageBrief]
+    media: list[MediaOut]
 
 
 class HeritageOut(APIModel):
@@ -76,6 +81,7 @@ class HeritageOut(APIModel):
     region: RegionOut | None = None
     inheritors: list[InheritorOut]
     artifacts: list[ArtifactOut]
+    media: list[MediaOut]
 
 
 class HeritagePage(Page[HeritageOut]):
@@ -163,6 +169,8 @@ class HeritageIn(BaseModel):
     region_id: str | None = None
     # 多对多关联：给了就整体替换，没给（None）保持原状
     artifact_ids: list[str] | None = None
+    # 图集地址列表：语义同上
+    media_urls: list[str] | None = None
 
 
 class InheritorIn(BaseModel):
@@ -195,7 +203,5 @@ class ArtifactIn(BaseModel):
     status: str = "demo"
     # 多对多关联：给了就整体替换，没给（None）保持原状
     heritage_ids: list[str] | None = None
-
-
-class MediaOut(BaseModel):
-    url: str
+    # 图集地址列表：语义同上
+    media_urls: list[str] | None = None

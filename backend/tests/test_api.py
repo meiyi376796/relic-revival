@@ -77,6 +77,7 @@ def test_lists_have_typed_public_fields_and_details_include_relations(client, se
         "region",
         "inheritors",
         "artifacts",
+        "media",
     }
     assert item["era"] == "清代"
     assert item["contemporary"] == "当代仍在传承"

@@ -381,6 +381,8 @@ export interface components {
             status: string;
             /** Heritage Ids */
             heritage_ids?: string[] | null;
+            /** Media Urls */
+            media_urls?: string[] | null;
         };
         /** ArtifactOut */
         ArtifactOut: {
@@ -406,6 +408,8 @@ export interface components {
             status: string;
             /** Heritages */
             heritages: components["schemas"]["HeritageBrief"][];
+            /** Media */
+            media: components["schemas"]["MediaOut"][];
         };
         /** ArtifactPage */
         ArtifactPage: {
@@ -537,6 +541,8 @@ export interface components {
             region_id?: string | null;
             /** Artifact Ids */
             artifact_ids?: string[] | null;
+            /** Media Urls */
+            media_urls?: string[] | null;
         };
         /** HeritageOut */
         HeritageOut: {
@@ -566,6 +572,8 @@ export interface components {
             inheritors: components["schemas"]["InheritorOut"][];
             /** Artifacts */
             artifacts: components["schemas"]["ArtifactOut"][];
+            /** Media */
+            media: components["schemas"]["MediaOut"][];
         };
         /** HeritagePage */
         HeritagePage: {

@@ -1,5 +1,5 @@
 import ResourcePage, { type ResourceConfig } from '../../components/admin/ResourcePage'
-import { CheckList, Field, FormSection, ImageField, StatusSelect } from '../../components/admin/fields'
+import { CheckList, Field, FormSection, GalleryField, ImageField, StatusSelect } from '../../components/admin/fields'
 import StatusBadge from '../../components/admin/Badge'
 import { useFetch } from '../../hooks/useApi'
 import { adminApi, type ArtifactOut } from '../../lib/api'
@@ -16,6 +16,7 @@ type Draft = {
   current_location: string
   story: string
   cover_image: string
+  media_urls: string[]
   status: string
   heritage_ids: string[]
 }
@@ -31,6 +32,7 @@ const emptyDraft = (): Draft => ({
   current_location: '',
   story: '',
   cover_image: '',
+  media_urls: [],
   status: 'demo',
   heritage_ids: [],
 })
@@ -45,6 +47,7 @@ function toDraft(a: ArtifactOut): Draft {
     current_location: a.current_location ?? '',
     story: a.story ?? '',
     cover_image: a.cover_image ?? '',
+    media_urls: a.media.map((m) => m.url),
     status: a.status,
     heritage_ids: a.heritages.map((h) => h.id),
   }
@@ -60,6 +63,8 @@ function toBody(d: Draft): ArtifactIn {
     current_location: d.current_location.trim() || null,
     story: d.story.trim() || null,
     cover_image: d.cover_image.trim() || null,
+    // 图集总是整体提交：draft 从现有数据初始化，空数组即清空
+    media_urls: d.media_urls,
     status: d.status,
     heritage_ids: d.heritage_ids.length ? d.heritage_ids : null,
   }
@@ -101,6 +106,9 @@ function ArtifactForm({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft
       <FormSection title="图文" />
       <Field label="封面图">
         <ImageField value={draft.cover_image} onChange={(url) => patch({ cover_image: url })} />
+      </Field>
+      <Field label="图集">
+        <GalleryField value={draft.media_urls} onChange={(urls) => patch({ media_urls: urls })} />
       </Field>
       <Field label="简介">
         <textarea

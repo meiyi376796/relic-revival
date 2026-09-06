@@ -71,7 +71,7 @@ class Heritage(Timestamped, Base):
     region: Mapped[Region | None] = relationship(back_populates="heritages")
     inheritors: Mapped[list["Inheritor"]] = relationship(back_populates="heritage", cascade="all, delete-orphan")
     artifacts: Mapped[list["Artifact"]] = relationship(secondary=heritage_artifacts, back_populates="heritages")
-    media: Mapped[list["Media"]] = relationship(back_populates="heritage", cascade="all, delete-orphan")
+    media: Mapped[list["Media"]] = relationship(back_populates="heritage", cascade="all, delete-orphan", order_by="Media.sort")
     tags: Mapped[list["Tag"]] = relationship(secondary=heritage_tags, back_populates="heritages")
 
 
@@ -95,7 +95,7 @@ class Artifact(Timestamped, Base):
     story: Mapped[str | None] = mapped_column(Text)
     cover_image: Mapped[str | None] = mapped_column(String(255))
     heritages: Mapped[list[Heritage]] = relationship(secondary=heritage_artifacts, back_populates="artifacts")
-    media: Mapped[list["Media"]] = relationship(back_populates="artifact", cascade="all, delete-orphan")
+    media: Mapped[list["Media"]] = relationship(back_populates="artifact", cascade="all, delete-orphan", order_by="Media.sort")
     tags: Mapped[list["Tag"]] = relationship(secondary=artifact_tags, back_populates="artifacts")
 
 

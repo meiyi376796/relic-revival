@@ -5,6 +5,7 @@ import Chip from '../components/Chip'
 import CoverImage from '../components/CoverImage'
 import DyadCard from '../components/DyadCard'
 import ArtifactCard from '../components/ArtifactCard'
+import Gallery from '../components/Gallery'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
@@ -67,6 +68,12 @@ export default function ArtifactDetail() {
               <p className="border border-ink/20 bg-surface p-6 text-[15px] leading-8 text-ink/80">
                 {item.description || '介绍整理中。'}
               </p>
+            </DetailSection>
+          )}
+
+          {item.media.length > 0 && (
+            <DetailSection eyebrow="影像" title="图集">
+              <Gallery urls={item.media.map((m) => m.url)} title={item.name} />
             </DetailSection>
           )}
 

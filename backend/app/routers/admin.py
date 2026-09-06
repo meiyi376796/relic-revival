@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.auth import check_login_rate_limit, create_access_token, get_admin_user, verify_password
 from app.config import settings
 from app.database import get_db
-from app.models import Artifact, Feedback, Heritage, Inheritor, Region, User
+from app.models import Artifact, Feedback, Heritage, Inheritor, Media, Region, User
 from app.routers.public import artifact_dto, heritage_dto, paginate, region_dto
 from app.schemas import (
     ArtifactIn,
@@ -49,6 +49,14 @@ def _get_or_404(db: Session, model: type, item_id: str):
     if not item:
         raise HTTPException(404, f"{model.__name__} not found")
     return item
+
+
+def _sync_media(item: Heritage | Artifact, urls: list[str]) -> None:
+    """media_urls 给了就按列表对齐：移除不在列表的，缺失的新建，sort 按列表顺序重排。"""
+    kept = {m.url: m for m in item.media if m.url in urls}
+    item.media = [kept.get(u) or Media(url=u) for u in dict.fromkeys(urls)]
+    for i, m in enumerate(item.media):
+        m.sort = i
 
 
 def _load_artifacts(db: Session, ids: list[str]) -> list[Artifact]:
@@ -141,7 +149,7 @@ def update_region(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Region, item_id)
-    for key, value in payload.model_dump().items():
+    for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, key, value)
     db.commit()
     db.refresh(item)
@@ -171,6 +179,7 @@ def list_heritages(
             selectinload(Heritage.region),
             selectinload(Heritage.inheritors),
             selectinload(Heritage.artifacts).selectinload(Artifact.heritages),
+            selectinload(Heritage.media),
         )
         .order_by(Heritage.name)
     )
@@ -181,9 +190,11 @@ def list_heritages(
 
 @router.post("/heritages", response_model=HeritageOut, status_code=201)
 def create_heritage(payload: HeritageIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
-    item = Heritage(**payload.model_dump(exclude={"artifact_ids"}))
+    item = Heritage(**payload.model_dump(exclude={"artifact_ids", "media_urls"}))
     if payload.artifact_ids is not None:
         item.artifacts = _load_artifacts(db, payload.artifact_ids)
+    if payload.media_urls is not None:
+        _sync_media(item, payload.media_urls)
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -198,11 +209,13 @@ def update_heritage(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Heritage, item_id)
-    for key, value in payload.model_dump(exclude={"artifact_ids"}).items():
+    for key, value in payload.model_dump(exclude={"artifact_ids", "media_urls"}, exclude_unset=True).items():
         setattr(item, key, value)
     # artifact_ids 给了就整体替换，没给（None）保持原有关联不动
     if payload.artifact_ids is not None:
         item.artifacts = _load_artifacts(db, payload.artifact_ids)
+    if payload.media_urls is not None:
+        _sync_media(item, payload.media_urls)
     db.commit()
     db.refresh(item)
     return heritage_dto(item)
@@ -225,7 +238,7 @@ def list_artifacts(
     db: Session = Depends(get_db),
     admin: User = Depends(get_admin_user),
 ):
-    stmt = select(Artifact).options(selectinload(Artifact.heritages)).order_by(Artifact.name)
+    stmt = select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).order_by(Artifact.name)
     if q:
         stmt = stmt.where(Artifact.name.ilike(f"%{q}%"))
     return paginate(stmt, page, page_size, db, artifact_dto)
@@ -233,9 +246,11 @@ def list_artifacts(
 
 @router.post("/artifacts", response_model=ArtifactOut, status_code=201)
 def create_artifact(payload: ArtifactIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
-    item = Artifact(**payload.model_dump(exclude={"heritage_ids"}))
+    item = Artifact(**payload.model_dump(exclude={"heritage_ids", "media_urls"}))
     if payload.heritage_ids is not None:
         item.heritages = _load_heritages(db, payload.heritage_ids)
+    if payload.media_urls is not None:
+        _sync_media(item, payload.media_urls)
     db.add(item)
     db.commit()
     db.refresh(item)
@@ -250,11 +265,13 @@ def update_artifact(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Artifact, item_id)
-    for key, value in payload.model_dump(exclude={"heritage_ids"}).items():
+    for key, value in payload.model_dump(exclude={"heritage_ids", "media_urls"}, exclude_unset=True).items():
         setattr(item, key, value)
     # heritage_ids 给了就整体替换，没给（None）保持原有关联不动
     if payload.heritage_ids is not None:
         item.heritages = _load_heritages(db, payload.heritage_ids)
+    if payload.media_urls is not None:
+        _sync_media(item, payload.media_urls)
     db.commit()
     db.refresh(item)
     return artifact_dto(item)
@@ -300,7 +317,7 @@ def update_inheritor(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Inheritor, item_id)
-    for key, value in payload.model_dump().items():
+    for key, value in payload.model_dump(exclude_unset=True).items():
         setattr(item, key, value)
     db.commit()
     db.refresh(item)

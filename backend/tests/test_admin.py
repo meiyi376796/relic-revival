@@ -91,7 +91,7 @@ def test_heritage_crud_and_artifact_association_replacement(client):
 
     created = client.post(
         "/api/admin/heritages",
-        json={"name": "测试技艺", "category": "传统技艺", "region_id": region_id, "artifact_ids": [artifact_a]},
+        json={"name": "测试技艺", "category": "传统技艺", "description": "一段简介", "region_id": region_id, "artifact_ids": [artifact_a]},
         headers=auth(token),
     )
     assert created.status_code == 201
@@ -112,6 +112,9 @@ def test_heritage_crud_and_artifact_association_replacement(client):
     assert updated.status_code == 200
     assert updated.json()["name"] == "测试技艺·改"
     assert [a["name"] for a in updated.json()["artifacts"]] == ["文物甲"]
+    # 未提交的字段保持原值，不被默认值覆盖
+    assert updated.json()["description"] == "一段简介"
+    assert updated.json()["category"] == "传统技艺"
 
     # PUT 给 artifact_ids：整体替换，反向关联同步生效
     replaced = client.put(
@@ -125,6 +128,40 @@ def test_heritage_crud_and_artifact_association_replacement(client):
 
     assert client.delete(f"/api/admin/heritages/{heritage_id}", headers=auth(token)).status_code == 204
     assert client.delete(f"/api/admin/heritages/{heritage_id}", headers=auth(token)).status_code == 404
+
+
+def test_media_urls_sync_and_public_detail(client):
+    token = login(client)
+
+    created = client.post(
+        "/api/admin/heritages",
+        json={"name": "带图技艺", "media_urls": ["/media/a.jpg", "/media/b.jpg"]},
+        headers=auth(token),
+    )
+    assert created.status_code == 201
+    heritage_id = created.json()["id"]
+    assert [m["url"] for m in created.json()["media"]] == ["/media/a.jpg", "/media/b.jpg"]
+
+    # PUT 不给 media_urls：图集保持不变
+    unchanged = client.put(f"/api/admin/heritages/{heritage_id}", json={"name": "带图技艺"}, headers=auth(token))
+    assert [m["url"] for m in unchanged.json()["media"]] == ["/media/a.jpg", "/media/b.jpg"]
+
+    # PUT 给 media_urls：按列表对齐（删 a、留 b、新增 c），顺序以列表为准
+    synced = client.put(
+        f"/api/admin/heritages/{heritage_id}",
+        json={"name": "带图技艺", "media_urls": ["/media/c.jpg", "/media/b.jpg"]},
+        headers=auth(token),
+    )
+    assert [m["url"] for m in synced.json()["media"]] == ["/media/c.jpg", "/media/b.jpg"]
+
+    # 公开详情页透出同一图集
+    public = client.get(f"/api/heritages/{heritage_id}").json()
+    assert [m["url"] for m in public["media"]] == ["/media/c.jpg", "/media/b.jpg"]
+
+    # 文物走同一挂载逻辑
+    artifact = client.post("/api/admin/artifacts", json={"name": "带图文物", "media_urls": ["/media/x.jpg"]}, headers=auth(token))
+    assert [m["url"] for m in artifact.json()["media"]] == ["/media/x.jpg"]
+    assert client.get(f"/api/artifacts/{artifact.json()['id']}").json()["media"][0]["url"] == "/media/x.jpg"
 
 
 def test_inheritor_crud_roundtrip(client):
