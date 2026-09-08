@@ -1,7 +1,7 @@
 [project]
 name = "relic-revival-backend"
 version = "0.1.0"
-description = "《文物新生》网站后端 API（FastAPI + SQLAlchemy + PostgreSQL）"
+description = "《文物新生》网站后端 API"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi",

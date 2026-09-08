@@ -34,9 +34,9 @@ export default function FeedbackPage() {
   const [params] = useSearchParams()
   const target = params.get('target') ?? ''
   const targetType = params.get('type') ?? undefined
+  const targetId = params.get('id') ?? undefined
 
   const [type, setType] = useState<string>('内容纠错')
-  const [targetName, setTargetName] = useState(target)
   const [message, setMessage] = useState('')
   const [contact, setContact] = useState('')
   const [email, setEmail] = useState('')
@@ -61,6 +61,7 @@ export default function FeedbackPage() {
       contact: contact.trim() || null,
       email: email.trim() || null,
       target_type: targetType ?? null,
+      target_id: targetId ?? null,
     }
     try {
       await api.submitFeedback(body)
@@ -114,14 +115,11 @@ export default function FeedbackPage() {
               ))}
             </select>
           </Field>
-          <Field label="目标对象（非遗或文物名称，可留空）">
-            <input
-              value={targetName}
-              onChange={(e) => setTargetName(e.target.value)}
-              placeholder="例如：景德镇手工制瓷技艺"
-              className={inputCls}
-            />
-          </Field>
+          {target && (
+            <Field label="目标对象">
+              <input value={target} readOnly tabIndex={-1} aria-readonly className={`${inputCls} cursor-default text-stone`} />
+            </Field>
+          )}
         </div>
 
         <Field label="反馈内容" required>

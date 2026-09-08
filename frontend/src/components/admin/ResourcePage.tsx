@@ -22,7 +22,6 @@ export type ResourceConfig<T extends { id: string }, D, B> = {
   title: string
   /** 眉题英文，如「HERITAGE」，与中文名组成编目签条 */
   eyebrow: string
-  searchPlaceholder?: string
   list: (q: string, page: number, pageSize: number) => Promise<Page<T>>
   create: (body: B) => Promise<unknown>
   update: (id: string, body: B) => Promise<unknown>
@@ -104,7 +103,7 @@ export default function ResourcePage<T extends { id: string }, D, B>(cfg: Resour
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder={cfg.searchPlaceholder ?? '按名称关键字搜索'}
+          placeholder="按名称关键字搜索"
           className="adm-input w-72"
         />
         <button type="submit" className="adm-btn adm-btn-outline">

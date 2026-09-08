@@ -247,8 +247,6 @@ export default function Home() {
                       ? { id: h.artifacts[0].id, name: h.artifacts[0].name, era: h.artifacts[0].era, category: h.artifacts[0].category }
                       : null
                   }
-                  heritageHref={`/heritage/${h.id}`}
-                  artifactHref={h.artifacts?.[0] ? `/artifact/${h.artifacts[0].id}` : undefined}
                 />
               ))}
             </div>

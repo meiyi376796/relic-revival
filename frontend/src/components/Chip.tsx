@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react'
 
-type ChipProps = { label: ReactNode; active?: boolean; onClick?: () => void; className?: string }
+type ChipProps = { label: ReactNode; active?: boolean; onClick?: () => void }
 
 /** 题跋小签：标签 / 筛选用。选中态为墨色反白，而非色块。 */
-export default function Chip({ label, active, onClick, className = '' }: ChipProps) {
+export default function Chip({ label, active, onClick }: ChipProps) {
   const style = active
     ? 'border-ink bg-ink text-paper'
     : onClick
@@ -11,7 +11,7 @@ export default function Chip({ label, active, onClick, className = '' }: ChipPro
       : 'border-stone/40 text-stone select-none'
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[11px] tracking-wide transition-colors ${style} ${className}`}
+      className={`inline-flex items-center border px-2 py-0.5 font-mono text-[11px] tracking-wide transition-colors ${style}`}
       onClick={onClick}
       role={onClick ? 'button' : undefined}
       tabIndex={onClick ? 0 : undefined}

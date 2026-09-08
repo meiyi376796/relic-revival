@@ -109,7 +109,7 @@ export default function SearchPage() {
           >
             {heritages.map((h) => (
               <Link key={h.id} to={`/heritage/${h.id}`} className="group flex gap-4 border border-ink/25 bg-surface p-3 transition-colors hover:border-ink hover:bg-paper">
-                <CoverImage src={h.cover_image} title={h.name} className="w-28 shrink-0 overflow-hidden" />
+                <CoverImage src={h.cover_image} title={h.name} className="w-28 shrink-0" />
                 <div className="min-w-0">
                   <h3 className="font-serif text-lg font-black tracking-tight">{highlight(h.name, q)}</h3>
                   <div className="mt-1.5 flex flex-wrap gap-1.5">

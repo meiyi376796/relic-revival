@@ -23,6 +23,15 @@ const STATUS_LABEL: Record<string, string> = {
   ignored: '已忽略',
 }
 
+const TARGET_TYPE_LABEL: Record<string, string> = {
+  heritage: '非遗',
+  artifact: '文物',
+}
+
+function targetLabel(t: string | null | undefined): string {
+  return t ? (TARGET_TYPE_LABEL[t] ?? t) : '—'
+}
+
 /** 行内可流转到的目标状态（不含当前状态）。 */
 const TRANSITIONS: FeedbackStatus[] = ['adopted', 'replied', 'ignored']
 
@@ -216,7 +225,7 @@ export default function AdminFeedbackPage() {
                     </td>
                     <td className="whitespace-nowrap px-4 py-3 align-top">{item.feedback_type || '—'}</td>
                     <td className="max-w-24 truncate px-4 py-3 align-top text-[var(--adm-dim)]">
-                      {item.target_type || '—'}
+                      {targetLabel(item.target_type)}
                     </td>
                     <td className="max-w-72 px-4 py-3 align-top">
                       <button
@@ -303,8 +312,22 @@ export default function AdminFeedbackPage() {
                 <div>
                   <dt className="font-mono text-[11px] tracking-[0.2em] text-[var(--adm-dim)]">对象</dt>
                   <dd className="mt-1.5">
-                    {detail.target_type || '—'}
-                    {detail.target_id && <span className="text-[var(--adm-dim)]">（{detail.target_id}）</span>}
+                    {targetLabel(detail.target_type)}
+                    {detail.target_id &&
+                      (detail.target_type === 'heritage' || detail.target_type === 'artifact') && (
+                        <>
+                          （
+                          <a
+                            href={`/${detail.target_type}/${detail.target_id}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-[var(--adm-cinnabar)] link-under"
+                          >
+                            查看条目
+                          </a>
+                          ）
+                        </>
+                      )}
                   </dd>
                 </div>
                 <div>

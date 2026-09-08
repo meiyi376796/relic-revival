@@ -98,8 +98,6 @@ export default function HeritageDetail() {
                     key={a.id}
                     heritage={{ id: item.id, name: item.name, era: item.era, category: item.category }}
                     artifact={{ id: a.id, name: a.name, era: a.era, category: a.category }}
-                    heritageHref={`/heritage/${item.id}`}
-                    artifactHref={`/artifact/${a.id}`}
                   />
                 ))}
               </div>
@@ -136,7 +134,7 @@ export default function HeritageDetail() {
           </div>
 
           <Link
-            to={`/feedback?target=${encodeURIComponent(item.name)}&type=heritage`}
+            to={`/feedback?target=${encodeURIComponent(item.name)}&type=heritage&id=${item.id}`}
             className="btn btn-cinnabar w-full"
           >
             发现错误？提交纠错
