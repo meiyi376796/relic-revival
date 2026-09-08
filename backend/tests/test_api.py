@@ -3,7 +3,7 @@
 from sqlalchemy import func, select
 
 from app.auth import FEEDBACK_MAX_ATTEMPTS
-from app.models import Artifact, Heritage, Inheritor, Region
+from app.models import Artifact, Heritage, Inheritor, Region, StatsEvent
 import seed as seed_module
 
 
@@ -143,6 +143,19 @@ def test_feedback_rate_limited(client):
     for _ in range(FEEDBACK_MAX_ATTEMPTS):
         assert client.post("/api/feedback", json={"message": "限流测试"}).status_code == 201
     assert client.post("/api/feedback", json={"message": "超限"}).status_code == 429
+
+
+def test_stats_track_and_search_term_recorded(client, session_factory):
+    assert client.post("/api/stats/track", json={"kind": "pageview", "value": "/"}).status_code == 204
+    assert client.post("/api/stats/track", json={"kind": "pageview", "value": "/heritage"}).status_code == 204
+    assert client.post("/api/stats/track", json={"kind": "search", "value": "伪造来源"}).status_code == 422
+    assert client.post("/api/stats/track", json={"kind": "pageview", "value": ""}).status_code == 422
+
+    client.get("/api/search", params={"q": " 青花 "})
+    db = session_factory()
+    events = db.scalars(select(StatsEvent)).all()
+    db.close()
+    assert sorted((e.kind, e.value) for e in events) == [("pageview", "/"), ("pageview", "/heritage"), ("search", "青花")]
 
 
 def test_seed_is_repeatable(session_factory, monkeypatch):

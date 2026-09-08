@@ -122,6 +122,18 @@ class Feedback(Timestamped, Base):
     target_id: Mapped[str | None] = mapped_column(String(36))
 
 
+class StatsEvent(Base):
+    """站点统计事件：页面访问（pageview）与检索词（search），只追加不更新。"""
+
+    __tablename__ = "stats_events"
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=pk)
+    kind: Mapped[str] = mapped_column(String(16), index=True)
+    value: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=now, server_default=func.now(), nullable=False, index=True
+    )
+
+
 class User(Timestamped, Base):
     __tablename__ = "users"
     email: Mapped[str] = mapped_column(String(255), unique=True)
@@ -137,4 +149,4 @@ class Tag(Timestamped, Base):
     artifacts: Mapped[list[Artifact]] = relationship(secondary=artifact_tags, back_populates="tags")
 
 
-__all__ = ["Artifact", "Feedback", "Heritage", "Inheritor", "Media", "Region", "Tag", "User"]
+__all__ = ["Artifact", "Feedback", "Heritage", "Inheritor", "Media", "Region", "StatsEvent", "Tag", "User"]

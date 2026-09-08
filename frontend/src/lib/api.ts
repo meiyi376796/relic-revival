@@ -32,7 +32,7 @@ function qs(params?: Record<string, string | number | undefined>): string {
   return parts.length ? `?${parts.join('&')}` : ''
 }
 
-export class ApiError extends Error {
+class ApiError extends Error {
   status: number
   constructor(status: number, message: string) {
     super(message)
@@ -91,6 +91,21 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     }),
+}
+
+/** 页面访问打点：sendBeacon 发送，不支持时回退 fetch；失败静默，不打断浏览。 */
+export function trackPageview(path: string) {
+  const body = JSON.stringify({ kind: 'pageview', value: path })
+  if (navigator.sendBeacon) {
+    navigator.sendBeacon(`${BASE}/stats/track`, new Blob([body], { type: 'application/json' }))
+    return
+  }
+  fetch(`${BASE}/stats/track`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body,
+    keepalive: true,
+  }).catch(() => {})
 }
 
 /* ===== 管理后台 ===== */
@@ -191,6 +206,13 @@ export type AdminStats = {
   artifacts: number
   inheritors: number
   regions: number
+}
+
+/** 后台流量统计：访问量与检索热词。 */
+export type AdminTraffic = components['schemas']['AdminTrafficOut']
+
+export function fetchAdminTraffic(): Promise<AdminTraffic> {
+  return adminFetch<AdminTraffic>('/admin/stats/traffic')
 }
 
 /**

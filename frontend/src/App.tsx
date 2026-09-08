@@ -19,6 +19,7 @@ import AdminHeritagesPage from './pages/admin/AdminHeritagesPage'
 import AdminArtifactsPage from './pages/admin/AdminArtifactsPage'
 import AdminInheritorsPage from './pages/admin/AdminInheritorsPage'
 import AdminRegionsPage from './pages/admin/AdminRegionsPage'
+import { trackPageview } from './lib/api'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -29,6 +30,11 @@ function ScrollToTop() {
 }
 
 function Layout() {
+  const { pathname } = useLocation()
+  // 公开站页面访问打点；后台路由不经此布局，不计入
+  useEffect(() => {
+    trackPageview(pathname)
+  }, [pathname])
   return (
     <div className="flex min-h-screen flex-col">
       <Header />

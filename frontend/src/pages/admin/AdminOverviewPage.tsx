@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { fetchAdminStats, type AdminStats } from '../../lib/api'
+import { fetchAdminStats, fetchAdminTraffic, type AdminStats, type AdminTraffic } from '../../lib/api'
 import { useFetch } from '../../hooks/useApi'
 import { ErrorState } from '../../components/State'
 import { Skeleton } from '../../components/Skeleton'
@@ -93,6 +93,109 @@ export default function AdminOverviewPage() {
           })}
         </div>
       )}
+
+      <TrafficBlock />
     </div>
+  )
+}
+
+/** 访问与检索：今日/累计访问、近 7 日序列、检索热词 Top 10。 */
+function TrafficBlock() {
+  const { data, loading, error, refetch } = useFetch<AdminTraffic>(() => fetchAdminTraffic(), [])
+  const maxPv = data ? Math.max(...data.pv_by_day.map((d) => d.count), 1) : 1
+
+  const panelHeader = (en: string, label: string) => (
+    <p className="font-mono text-[10px] tracking-[0.25em] text-[var(--adm-dim)]">
+      {en} <span className="text-[var(--adm-cinnabar)]">/</span> {label}
+    </p>
+  )
+
+  return (
+    <section className="mt-12">
+      <div className="border-b border-[var(--adm-line-strong)] pb-4">
+        <p className="font-mono text-[10px] tracking-[0.35em] text-[var(--adm-dim)]">
+          TRAFFIC <span className="text-[var(--adm-cinnabar)]">/</span> 访问与检索
+        </p>
+      </div>
+
+      {loading ? (
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Skeleton key={i} className="h-48" />
+          ))}
+        </div>
+      ) : error || !data ? (
+        <div className="mt-6">
+          <ErrorState message={error ?? '加载失败，请稍后重试'} onRetry={refetch} />
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-4 lg:grid-cols-3">
+          <div className="adm-panel border border-[var(--adm-line-strong)] px-5 py-4">
+            {panelHeader('PAGEVIEW', '访问量')}
+            <p className="mt-4 font-mono text-4xl font-black leading-none tracking-tight tabular-nums">
+              {data.pv_today}
+            </p>
+            <p className="mt-2 font-mono text-[11px] tracking-widest text-[var(--adm-dim)]">今日访问</p>
+            <p className="mt-4 border-t border-[var(--adm-line)] pt-3 font-mono text-xs text-[var(--adm-dim)]">
+              累计 <span className="tabular-nums text-[var(--adm-text)]">{data.pv_total}</span> 次
+            </p>
+          </div>
+
+          <div className="adm-panel border border-[var(--adm-line-strong)] px-5 py-4">
+            {panelHeader('LAST 7 DAYS', '近 7 日')}
+            <ul className="mt-4 space-y-2">
+              {data.pv_by_day.map((d, i) => {
+                const isToday = i === data.pv_by_day.length - 1
+                return (
+                  <li key={d.date} className="flex items-center gap-3">
+                    <span
+                      className={`w-12 shrink-0 font-mono text-[11px] tabular-nums ${
+                        isToday ? 'text-[var(--adm-cinnabar)]' : 'text-[var(--adm-dim)]'
+                      }`}
+                    >
+                      {d.date.slice(5)}
+                    </span>
+                    <span className="h-1.5 flex-1 bg-[rgb(238_235_224/0.08)]">
+                      <span
+                        className={`block h-full ${isToday ? 'bg-[var(--adm-cinnabar)]' : 'bg-[rgb(238_235_224/0.35)]'}`}
+                        style={{ width: `${(d.count / maxPv) * 100}%` }}
+                      />
+                    </span>
+                    <span
+                      className={`w-8 shrink-0 text-right font-mono text-[11px] tabular-nums ${
+                        isToday ? 'text-[var(--adm-cinnabar)]' : 'text-[var(--adm-dim)]'
+                      }`}
+                    >
+                      {d.count}
+                    </span>
+                  </li>
+                )
+              })}
+            </ul>
+          </div>
+
+          <div className="adm-panel border border-[var(--adm-line-strong)] px-5 py-4">
+            {panelHeader('TOP TERMS', '检索热词')}
+            {data.top_terms.length === 0 ? (
+              <p className="mt-4 text-sm text-[var(--adm-dim)]">暂无检索记录</p>
+            ) : (
+              <ul className="mt-4 space-y-2">
+                {data.top_terms.map((t, i) => (
+                  <li key={t.term} className="flex items-baseline gap-3">
+                    <span className="w-6 shrink-0 font-mono text-[11px] tabular-nums text-[var(--adm-dim)]">
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm">{t.term}</span>
+                    <span className="shrink-0 font-mono text-[11px] tabular-nums text-[var(--adm-dim)]">
+                      {t.count}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
   )
 }

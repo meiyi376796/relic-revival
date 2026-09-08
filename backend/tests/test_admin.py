@@ -60,6 +60,27 @@ def test_admin_endpoints_require_token(client):
     assert client.get("/api/admin/feedback", headers={"Authorization": "Bearer garbage"}).status_code == 401
 
 
+def test_stats_traffic_aggregation(client):
+    assert client.get("/api/admin/stats/traffic").status_code == 401
+
+    client.post("/api/stats/track", json={"kind": "pageview", "value": "/"})
+    client.post("/api/stats/track", json={"kind": "pageview", "value": "/about"})
+    client.get("/api/search", params={"q": "青花"})
+    client.get("/api/search", params={"q": "青花"})
+    client.get("/api/search", params={"q": "敦煌"})
+
+    token = login(client)
+    traffic = client.get("/api/admin/stats/traffic", headers=auth(token))
+    assert traffic.status_code == 200
+    body = traffic.json()
+    assert body["pv_total"] == 2
+    assert body["pv_today"] == 2
+    assert len(body["pv_by_day"]) == 7
+    assert body["pv_by_day"][-1]["count"] == 2
+    assert sum(d["count"] for d in body["pv_by_day"]) == 2
+    assert body["top_terms"] == [{"term": "青花", "count": 2}, {"term": "敦煌", "count": 1}]
+
+
 def test_feedback_status_flow(client):
     created = client.post("/api/feedback", json={"message": "后台可见性测试", "feedback_type": "建议"})
     assert created.status_code == 201

@@ -1,14 +1,14 @@
 """initial
 
-Revision ID: a5a75b1e62ba
+Revision ID: 444cd57298c4
 Revises: 
-Create Date: 2026-08-18 14:17:45.186756
+Create Date: 2026-09-08 10:15:18.924250
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = 'a5a75b1e62ba'
+revision = '444cd57298c4'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -70,6 +70,15 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_regions_name'), 'regions', ['name'], unique=False)
     op.create_index(op.f('ix_regions_status'), 'regions', ['status'], unique=False)
+    op.create_table('stats_events',
+    sa.Column('id', sa.String(length=36), nullable=False),
+    sa.Column('kind', sa.String(length=16), nullable=False),
+    sa.Column('value', sa.String(length=255), nullable=False),
+    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
+    sa.PrimaryKeyConstraint('id')
+    )
+    op.create_index(op.f('ix_stats_events_created_at'), 'stats_events', ['created_at'], unique=False)
+    op.create_index(op.f('ix_stats_events_kind'), 'stats_events', ['kind'], unique=False)
     op.create_table('tags',
     sa.Column('name', sa.String(length=80), nullable=False),
     sa.Column('id', sa.String(length=36), nullable=False),
@@ -190,6 +199,9 @@ def downgrade() -> None:
     op.drop_table('users')
     op.drop_index(op.f('ix_tags_status'), table_name='tags')
     op.drop_table('tags')
+    op.drop_index(op.f('ix_stats_events_kind'), table_name='stats_events')
+    op.drop_index(op.f('ix_stats_events_created_at'), table_name='stats_events')
+    op.drop_table('stats_events')
     op.drop_index(op.f('ix_regions_status'), table_name='regions')
     op.drop_index(op.f('ix_regions_name'), table_name='regions')
     op.drop_table('regions')

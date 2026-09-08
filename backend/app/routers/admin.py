@@ -1,18 +1,20 @@
 """管理后台 API 路由。除登录外全部要求管理员 token。"""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFile
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
 from app.auth import check_login_rate_limit, create_access_token, get_admin_user, verify_password
 from app.config import settings
 from app.database import get_db
-from app.models import Artifact, Feedback, Heritage, Inheritor, Media, Region, User
+from app.models import Artifact, Feedback, Heritage, Inheritor, Media, Region, StatsEvent, User
 from app.routers.public import artifact_dto, heritage_dto, paginate, region_dto
 from app.schemas import (
+    AdminTrafficOut,
     ArtifactIn,
     ArtifactOut,
     ArtifactPage,
@@ -31,6 +33,8 @@ from app.schemas import (
     RegionOut,
     RegionPage,
     TokenOut,
+    TopTermOut,
+    TrafficDayOut,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -82,6 +86,42 @@ def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
     if not user or not user.is_admin or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Invalid email or password")
     return TokenOut(token=create_access_token(user.id), expires_in=settings.token_expire_hours * 3600)
+
+
+# ---- 站点统计 ----
+
+
+@router.get("/stats/traffic", response_model=AdminTrafficOut)
+def stats_traffic(db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    day = func.date(StatsEvent.created_at)
+    is_pageview = StatsEvent.kind == "pageview"
+
+    pv_total = db.scalar(select(func.count()).select_from(StatsEvent).where(is_pageview)) or 0
+    today = datetime.now(UTC).date()
+    pv_today = db.scalar(select(func.count()).select_from(StatsEvent).where(is_pageview, day == today.isoformat())) or 0
+
+    rows = db.execute(select(day, func.count()).where(is_pageview).group_by(day)).all()
+    counts = {d: c for d, c in rows}
+    # 近 7 日连续序列，无访问的日期补 0
+    pv_by_day = [
+        TrafficDayOut(date=(today - timedelta(days=i)).isoformat(), count=counts.get((today - timedelta(days=i)).isoformat(), 0))
+        for i in range(6, -1, -1)
+    ]
+
+    term_rows = db.execute(
+        select(StatsEvent.value, func.count())
+        .where(StatsEvent.kind == "search")
+        .group_by(StatsEvent.value)
+        .order_by(func.count().desc(), StatsEvent.value)
+        .limit(10)
+    ).all()
+
+    return AdminTrafficOut(
+        pv_today=pv_today,
+        pv_total=pv_total,
+        pv_by_day=pv_by_day,
+        top_terms=[TopTermOut(term=term, count=c) for term, c in term_rows],
+    )
 
 
 # ---- 反馈管理 ----

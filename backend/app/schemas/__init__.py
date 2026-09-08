@@ -124,6 +124,13 @@ class FeedbackOut(APIModel):
     created_at: datetime
 
 
+class StatsTrackIn(BaseModel):
+    """公开站访问打点，value 为页面路径。"""
+
+    kind: Literal["pageview"]
+    value: str = Field(min_length=1, max_length=255)
+
+
 # ---- 管理后台 ----
 
 
@@ -205,3 +212,20 @@ class ArtifactIn(BaseModel):
     heritage_ids: list[str] | None = None
     # 图集地址列表：语义同上
     media_urls: list[str] | None = None
+
+
+class TrafficDayOut(BaseModel):
+    date: str  # YYYY-MM-DD，按 UTC 日切分
+    count: int
+
+
+class TopTermOut(BaseModel):
+    term: str
+    count: int
+
+
+class AdminTrafficOut(BaseModel):
+    pv_today: int
+    pv_total: int
+    pv_by_day: list[TrafficDayOut]
+    top_terms: list[TopTermOut]

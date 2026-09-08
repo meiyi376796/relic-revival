@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.auth import check_feedback_rate_limit
 from app.database import get_db
-from app.models import Artifact, Feedback, Heritage, Inheritor, Region
+from app.models import Artifact, Feedback, Heritage, Region, StatsEvent
 from app.schemas import (
     ArtifactOut,
     ArtifactPage,
@@ -17,10 +17,10 @@ from app.schemas import (
     FeedbackOut,
     HeritageOut,
     HeritagePage,
-    InheritorOut,
     RegionOut,
     RegionPage,
     SearchResult,
+    StatsTrackIn,
 )
 
 router = APIRouter(prefix="/api", tags=["public"])
@@ -42,10 +42,6 @@ def paginate(
 
 def region_dto(item: Region) -> RegionOut:
     return RegionOut.model_validate(item)
-
-
-def inheritor_dto(item: Inheritor) -> InheritorOut:
-    return InheritorOut.model_validate(item)
 
 
 def artifact_dto(item: Artifact) -> ArtifactOut:
@@ -145,6 +141,11 @@ def search(
         .where(artifact_cond)
         .order_by(Artifact.name)
     )
+    # 检索词落库，供后台热词统计
+    term = q.strip()
+    if term:
+        db.add(StatsEvent(kind="search", value=term[:255]))
+        db.commit()
     return {
         "heritages": paginate(heritage_stmt, page, page_size, db, heritage_dto),
         "artifacts": paginate(artifact_stmt, page, page_size, db, artifact_dto),
@@ -160,3 +161,9 @@ def feedback(payload: FeedbackCreate, request: Request, db: Session = Depends(ge
     db.commit()
     db.refresh(item)
     return FeedbackOut.model_validate(item)
+
+
+@router.post("/stats/track", status_code=204)
+def track_stats(payload: StatsTrackIn, db: Session = Depends(get_db)):
+    db.add(StatsEvent(kind=payload.kind, value=payload.value))
+    db.commit()
