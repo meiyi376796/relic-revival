@@ -19,9 +19,9 @@ PNG_1X1 = base64.b64decode(
 
 @pytest.fixture(autouse=True)
 def admin_user(session_factory):
-    """每个用例一座新库，管理员随之各建一次。"""
+    """每个用例一座新库，审核账号随之各建一次。"""
     db = session_factory()
-    db.add(User(email=ADMIN_EMAIL, display_name="管理员", password_hash=hash_password(ADMIN_PASSWORD), is_admin=True))
+    db.add(User(email=ADMIN_EMAIL, display_name="管理员", password_hash=hash_password(ADMIN_PASSWORD), role="reviewer"))
     db.commit()
     db.close()
 
@@ -79,6 +79,46 @@ def test_stats_traffic_aggregation(client):
     assert body["pv_by_day"][-1]["count"] == 2
     assert sum(d["count"] for d in body["pv_by_day"]) == 2
     assert body["top_terms"] == [{"term": "青花", "count": 2}, {"term": "敦煌", "count": 1}]
+
+
+def test_role_permissions(client):
+    reviewer_token = login(client)
+
+    created = client.post(
+        "/api/admin/users",
+        json={"email": "ed@example.com", "display_name": "编辑", "password": "editor123", "role": "editor"},
+        headers=auth(reviewer_token),
+    )
+    assert created.status_code == 201
+    assert created.json()["role"] == "editor"
+    editor_id = created.json()["id"]
+
+    ed = client.post("/api/admin/login", json={"email": "ed@example.com", "password": "editor123"})
+    assert ed.status_code == 200
+    assert ed.json()["role"] == "editor"
+    editor_token = ed.json()["token"]
+
+    # 编辑可做内容 CRUD、可读反馈
+    assert client.post("/api/admin/regions", json={"name": "编辑测试省"}, headers=auth(editor_token)).status_code == 201
+    assert client.get("/api/admin/feedback", headers=auth(editor_token)).status_code == 200
+
+    # 反馈流转与账号管理仅审核角色
+    fb_id = client.post("/api/feedback", json={"message": "角色测试"}).json()["id"]
+    assert client.put(f"/api/admin/feedback/{fb_id}", json={"status": "adopted"}, headers=auth(editor_token)).status_code == 403
+    assert client.put(f"/api/admin/feedback/{fb_id}", json={"status": "adopted"}, headers=auth(reviewer_token)).status_code == 200
+    assert client.get("/api/admin/users", headers=auth(editor_token)).status_code == 403
+    dup = client.post(
+        "/api/admin/users",
+        json={"email": "ed@example.com", "password": "editor123", "role": "editor"},
+        headers=auth(reviewer_token),
+    )
+    assert dup.status_code == 409
+
+    # 不能删除自己；删除编辑账号后其 token 立即失效
+    reviewer_id = next(u["id"] for u in client.get("/api/admin/users", headers=auth(reviewer_token)).json() if u["email"] == ADMIN_EMAIL)
+    assert client.delete(f"/api/admin/users/{reviewer_id}", headers=auth(reviewer_token)).status_code == 400
+    assert client.delete(f"/api/admin/users/{editor_id}", headers=auth(reviewer_token)).status_code == 204
+    assert client.get("/api/admin/feedback", headers=auth(editor_token)).status_code == 401
 
 
 def test_feedback_status_flow(client):

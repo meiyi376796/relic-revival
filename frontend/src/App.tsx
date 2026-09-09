@@ -19,6 +19,7 @@ import AdminHeritagesPage from './pages/admin/AdminHeritagesPage'
 import AdminArtifactsPage from './pages/admin/AdminArtifactsPage'
 import AdminInheritorsPage from './pages/admin/AdminInheritorsPage'
 import AdminRegionsPage from './pages/admin/AdminRegionsPage'
+import AdminUsersPage from './pages/admin/AdminUsersPage'
 import { trackPageview } from './lib/api'
 
 function ScrollToTop() {
@@ -70,6 +71,7 @@ function App() {
           <Route path="artifacts" element={<AdminArtifactsPage />} />
           <Route path="inheritors" element={<AdminInheritorsPage />} />
           <Route path="regions" element={<AdminRegionsPage />} />
+          <Route path="users" element={<AdminUsersPage />} />
         </Route>
         <Route path="/*" element={<Layout />} />
       </Routes>

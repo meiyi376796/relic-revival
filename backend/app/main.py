@@ -17,19 +17,19 @@ from app.routers.public import router as public_router
 
 
 def create_default_admin() -> None:
-    """配置了 RR_ADMIN_EMAIL/RR_ADMIN_PASSWORD 且库中尚无管理员时创建管理员（幂等）。"""
+    """配置了 RR_ADMIN_EMAIL/RR_ADMIN_PASSWORD 且库中尚无审核账号时创建（幂等）。"""
     if not (settings.admin_email and settings.admin_password):
         return
     db = SessionLocal()
     try:
-        has_admin = db.scalar(select(func.count()).select_from(User).where(User.is_admin.is_(True)))
+        has_admin = db.scalar(select(func.count()).select_from(User).where(User.role == "reviewer"))
         if not has_admin:
             db.add(
                 User(
                     email=settings.admin_email,
                     display_name="管理员",
                     password_hash=hash_password(settings.admin_password),
-                    is_admin=True,
+                    role="reviewer",
                 )
             )
             db.commit()

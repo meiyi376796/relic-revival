@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { adminApi, getAdminToken, setAdminToken } from '../../lib/api'
+import { adminApi, getAdminToken, setAdminRole, setAdminToken } from '../../lib/api'
 import Seal from '../../components/Seal'
 
 /** 后台登录页：深色漆面中央面板，题名「文物新生 · 库房」+ 钤印。 */
@@ -24,6 +24,7 @@ export default function AdminLoginPage() {
     try {
       const res = await adminApi.login(email.trim(), password)
       setAdminToken(res.token)
+      setAdminRole(res.role)
       navigate('/admin', { replace: true })
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : '登录失败，请稍后重试')

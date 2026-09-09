@@ -19,6 +19,8 @@ type InheritorAdminOut = components['schemas']['InheritorAdminOut']
 type FeedbackOut = components['schemas']['FeedbackOut']
 type TokenOut = components['schemas']['TokenOut']
 type MediaOut = components['schemas']['MediaOut']
+type UserOut = components['schemas']['UserOut']
+type UserIn = components['schemas']['UserIn']
 export type { FeedbackOut }
 export type FeedbackStatus = components['schemas']['FeedbackStatusIn']['status']
 
@@ -111,6 +113,7 @@ export function trackPageview(path: string) {
 /* ===== 管理后台 ===== */
 
 const TOKEN_KEY = 'rr_admin_token'
+const ROLE_KEY = 'rr_admin_role'
 
 export function getAdminToken(): string | null {
   return localStorage.getItem(TOKEN_KEY)
@@ -120,8 +123,17 @@ export function setAdminToken(token: string) {
   localStorage.setItem(TOKEN_KEY, token)
 }
 
+export function getAdminRole(): string | null {
+  return localStorage.getItem(ROLE_KEY)
+}
+
+export function setAdminRole(role: string) {
+  localStorage.setItem(ROLE_KEY, role)
+}
+
 export function clearAdminToken() {
   localStorage.removeItem(TOKEN_KEY)
+  localStorage.removeItem(ROLE_KEY)
 }
 
 /**
@@ -196,6 +208,13 @@ export const adminApi = {
     const form = new FormData()
     form.append('file', file)
     return adminFetch<MediaOut>('/admin/media', { method: 'POST', body: form }, true)
+  },
+
+  users: {
+    list: () => adminFetch<UserOut[]>('/admin/users'),
+    create: (body: UserIn) =>
+      adminFetch<UserOut>('/admin/users', { method: 'POST', body: JSON.stringify(body) }),
+    remove: (id: string) => adminFetch<void>(`/admin/users/${id}`, { method: 'DELETE' }),
   },
 }
 

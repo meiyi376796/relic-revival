@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth import check_login_rate_limit, create_access_token, get_admin_user, verify_password
+from app.auth import check_login_rate_limit, create_access_token, get_admin_user, get_reviewer_user, hash_password, verify_password
 from app.config import settings
 from app.database import get_db
 from app.models import Artifact, Feedback, Heritage, Inheritor, Media, Region, StatsEvent, User
@@ -35,6 +35,8 @@ from app.schemas import (
     TokenOut,
     TopTermOut,
     TrafficDayOut,
+    UserIn,
+    UserOut,
 )
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -83,9 +85,13 @@ def login(payload: LoginIn, request: Request, db: Session = Depends(get_db)):
     check_login_rate_limit(client_ip)
     user = db.scalar(select(User).where(User.email == payload.email))
     # 错误信息不区分「邮箱不存在」与「密码错误」，避免账号枚举
-    if not user or not user.is_admin or not verify_password(payload.password, user.password_hash):
+    if not user or not verify_password(payload.password, user.password_hash):
         raise HTTPException(401, "Invalid email or password")
-    return TokenOut(token=create_access_token(user.id), expires_in=settings.token_expire_hours * 3600)
+    return TokenOut(
+        token=create_access_token(user.id),
+        expires_in=settings.token_expire_hours * 3600,
+        role=user.role,
+    )
 
 
 # ---- 站点统计 ----
@@ -146,7 +152,7 @@ def update_feedback(
     item_id: str,
     payload: FeedbackStatusIn,
     db: Session = Depends(get_db),
-    admin: User = Depends(get_admin_user),
+    admin: User = Depends(get_reviewer_user),
 ):
     item = _get_or_404(db, Feedback, item_id)
     item.status = payload.status
@@ -387,3 +393,36 @@ async def upload_media(file: UploadFile, admin: User = Depends(get_admin_user)):
     filename = f"{uuid4().hex}{ext}"
     (media_dir / filename).write_bytes(data)
     return MediaOut(url=f"/media/{filename}")
+
+
+# ---- 账号管理（仅审核角色）----
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(db: Session = Depends(get_db), admin: User = Depends(get_reviewer_user)):
+    return [UserOut.model_validate(u) for u in db.scalars(select(User).order_by(User.email)).all()]
+
+
+@router.post("/users", response_model=UserOut, status_code=201)
+def create_user(payload: UserIn, db: Session = Depends(get_db), admin: User = Depends(get_reviewer_user)):
+    if db.scalar(select(func.count()).select_from(User).where(User.email == payload.email)):
+        raise HTTPException(409, "Email already registered")
+    item = User(
+        email=payload.email,
+        display_name=payload.display_name,
+        password_hash=hash_password(payload.password),
+        role=payload.role,
+    )
+    db.add(item)
+    db.commit()
+    db.refresh(item)
+    return UserOut.model_validate(item)
+
+
+@router.delete("/users/{item_id}", status_code=204)
+def delete_user(item_id: str, db: Session = Depends(get_db), admin: User = Depends(get_reviewer_user)):
+    item = _get_or_404(db, User, item_id)
+    if item.id == admin.id:
+        raise HTTPException(400, "Cannot delete yourself")
+    db.delete(item)
+    db.commit()

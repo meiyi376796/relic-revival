@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { adminApi, type FeedbackOut, type FeedbackStatus } from '../../lib/api'
+import { adminApi, getAdminRole, type FeedbackOut, type FeedbackStatus } from '../../lib/api'
 import { useFetch } from '../../hooks/useApi'
 import { EmptyState, ErrorState } from '../../components/State'
 import { Skeleton } from '../../components/Skeleton'
@@ -94,6 +94,8 @@ export default function AdminFeedbackPage() {
   // 刚批复过的行：状态列的落定印播一次落印动画
   const [stampedIds, setStampedIds] = useState<ReadonlySet<string>>(new Set())
   const notice = useNotice()
+  // 反馈流转仅审核角色；编辑只读
+  const isReviewer = getAdminRole() === 'reviewer'
 
   const items = data?.items ?? []
   const totalPages = data ? Math.max(1, Math.ceil(data.total / PAGE_SIZE)) : 1
@@ -123,20 +125,21 @@ export default function AdminFeedbackPage() {
       >
         查看
       </button>
-      {TRANSITIONS.filter((s) => s !== item.status).map((s) => {
-        // 待处理行的主动作是「已采纳」，用灯纸实心按钮与其余区分
-        const primary = item.status === 'pending' && s === 'adopted'
-        return (
-          <button
-            key={s}
-            className={`adm-btn adm-btn-sm disabled:opacity-50 ${primary ? 'adm-btn-primary' : 'adm-btn-outline'}`}
-            disabled={busyId === item.id}
-            onClick={() => transition(item, s)}
-          >
-            {STATUS_LABEL[s]}
-          </button>
-        )
-      })}
+      {isReviewer &&
+        TRANSITIONS.filter((s) => s !== item.status).map((s) => {
+          // 待处理行的主动作是「已采纳」，用灯纸实心按钮与其余区分
+          const primary = item.status === 'pending' && s === 'adopted'
+          return (
+            <button
+              key={s}
+              className={`adm-btn adm-btn-sm disabled:opacity-50 ${primary ? 'adm-btn-primary' : 'adm-btn-outline'}`}
+              disabled={busyId === item.id}
+              onClick={() => transition(item, s)}
+            >
+              {STATUS_LABEL[s]}
+            </button>
+          )
+        })}
     </div>
   )
 
@@ -359,21 +362,23 @@ export default function AdminFeedbackPage() {
                 </div>
               )}
             </div>
-            <div className="flex items-center justify-between gap-3 border-t border-[var(--adm-line)] px-6 py-4">
-              <span className="font-mono text-xs tracking-widest text-[var(--adm-dim)]">流转为</span>
-              <div className="flex flex-wrap justify-end gap-2">
-                {TRANSITIONS.filter((s) => s !== detail.status).map((s) => (
-                  <button
-                    key={s}
-                    className="adm-btn adm-btn-outline adm-btn-sm disabled:opacity-50"
-                    disabled={busyId === detail.id}
-                    onClick={() => transition(detail, s)}
-                  >
-                    {STATUS_LABEL[s]}
-                  </button>
-                ))}
+            {isReviewer && (
+              <div className="flex items-center justify-between gap-3 border-t border-[var(--adm-line)] px-6 py-4">
+                <span className="font-mono text-xs tracking-widest text-[var(--adm-dim)]">流转为</span>
+                <div className="flex flex-wrap justify-end gap-2">
+                  {TRANSITIONS.filter((s) => s !== detail.status).map((s) => (
+                    <button
+                      key={s}
+                      className="adm-btn adm-btn-outline adm-btn-sm disabled:opacity-50"
+                      disabled={busyId === detail.id}
+                      onClick={() => transition(detail, s)}
+                    >
+                      {STATUS_LABEL[s]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       )}

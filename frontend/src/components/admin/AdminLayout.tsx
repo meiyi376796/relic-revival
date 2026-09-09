@@ -1,15 +1,17 @@
 import { Link, Navigate, NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { adminApi, clearAdminToken, getAdminToken } from '../../lib/api'
+import { adminApi, clearAdminToken, getAdminRole, getAdminToken } from '../../lib/api'
 import { useFetch } from '../../hooks/useApi'
 import Seal from '../Seal'
 
-const NAV = [
+const NAV: { to: string; label: string; end?: boolean; reviewer?: boolean }[] = [
   { to: '/admin', label: '总览', end: true },
   { to: '/admin/feedback', label: '反馈' },
   { to: '/admin/heritages', label: '非遗' },
   { to: '/admin/artifacts', label: '文物' },
   { to: '/admin/inheritors', label: '传承人' },
   { to: '/admin/regions', label: '地区' },
+  // 账号管理仅审核角色可见
+  { to: '/admin/users', label: '账号', reviewer: true },
 ]
 
 /**
@@ -24,6 +26,7 @@ export default function AdminLayout() {
   // 编目脊计数只需待批反馈的总数（page_size=1，不拉列表）
   const pending = useFetch(() => adminApi.feedback('pending', 1, 1), [])
   const pendingCount = pending.data?.total ?? 0
+  const isReviewer = getAdminRole() === 'reviewer'
 
   if (!getAdminToken()) return <Navigate to="/admin/login" replace />
 
@@ -42,7 +45,7 @@ export default function AdminLayout() {
           库房
         </p>
         <nav className="flex items-center gap-1 max-md:ml-2 md:mt-4 md:w-full md:flex-1 md:flex-col md:gap-0 md:border-t md:border-[var(--adm-line)] md:px-3 md:pt-2">
-          {NAV.map((item) => (
+          {NAV.filter((item) => !item.reviewer || isReviewer).map((item) => (
             <NavLink
               key={item.to}
               to={item.to}

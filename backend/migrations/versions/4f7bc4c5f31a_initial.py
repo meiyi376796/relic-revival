@@ -1,14 +1,14 @@
 """initial
 
-Revision ID: 444cd57298c4
+Revision ID: 4f7bc4c5f31a
 Revises: 
-Create Date: 2026-09-08 10:15:18.924250
+Create Date: 2026-09-09 09:33:23.543862
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '444cd57298c4'
+revision = '4f7bc4c5f31a'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -95,7 +95,7 @@ def upgrade() -> None:
     sa.Column('email', sa.String(length=255), nullable=False),
     sa.Column('display_name', sa.String(length=120), nullable=True),
     sa.Column('password_hash', sa.String(length=255), nullable=True),
-    sa.Column('is_admin', sa.Boolean(), server_default=sa.text('0'), nullable=False),
+    sa.Column('role', sa.String(length=16), server_default='editor', nullable=False),
     sa.Column('id', sa.String(length=36), nullable=False),
     sa.Column('source', sa.Text(), nullable=True),
     sa.Column('license', sa.String(length=255), nullable=True),

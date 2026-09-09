@@ -76,7 +76,7 @@ def create_access_token(user_id: str) -> str:
 
 
 def get_admin_user(request: Request, db: Session = Depends(get_db)) -> User:
-    """FastAPI 依赖：解析 Bearer token，未携带、无效、过期或非管理员一律 401。"""
+    """FastAPI 依赖：解析 Bearer token，未携带、无效、过期或用户不存在一律 401。"""
     scheme, _, token = request.headers.get("Authorization", "").partition(" ")
     if scheme.lower() != "bearer" or not token:
         raise HTTPException(401, "Not authenticated")
@@ -85,8 +85,15 @@ def get_admin_user(request: Request, db: Session = Depends(get_db)) -> User:
     except jwt.PyJWTError:
         raise HTTPException(401, "Invalid or expired token") from None
     user = db.get(User, str(payload.get("sub", "")))
-    if not user or not user.is_admin:
+    if not user:
         raise HTTPException(401, "Invalid or expired token")
+    return user
+
+
+def get_reviewer_user(user: User = Depends(get_admin_user)) -> User:
+    """FastAPI 依赖：仅审核角色（reviewer）可用，否则 403。"""
+    if user.role != "reviewer":
+        raise HTTPException(403, "Reviewer role required")
     return user
 
 
@@ -101,6 +108,7 @@ __all__ = [
     "check_login_rate_limit",
     "create_access_token",
     "get_admin_user",
+    "get_reviewer_user",
     "hash_password",
     "reset_rate_limits",
     "verify_password",

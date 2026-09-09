@@ -142,6 +142,22 @@ class LoginIn(BaseModel):
 class TokenOut(BaseModel):
     token: str
     expires_in: int  # 秒
+    role: str  # editor / reviewer，前端按角色显隐
+
+
+class UserIn(BaseModel):
+    email: str = Field(min_length=3, max_length=255)
+    display_name: str | None = None
+    password: str = Field(min_length=8, max_length=128)
+    role: Literal["editor", "reviewer"] = "editor"
+
+
+class UserOut(APIModel):
+    id: str
+    email: str
+    display_name: str | None = None
+    role: str
+    created_at: datetime
 
 
 class FeedbackStatusIn(BaseModel):

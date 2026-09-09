@@ -3,7 +3,7 @@
 from datetime import UTC, datetime
 from uuid import uuid4
 
-from sqlalchemy import Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Table, Text, false, func
+from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Table, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -139,7 +139,8 @@ class User(Timestamped, Base):
     email: Mapped[str] = mapped_column(String(255), unique=True)
     display_name: Mapped[str | None] = mapped_column(String(120))
     password_hash: Mapped[str | None] = mapped_column(String(255))
-    is_admin: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # 后台角色：editor 管内容，reviewer 另有反馈流转与账号管理
+    role: Mapped[str] = mapped_column(String(16), default="editor", server_default="editor")
 
 
 class Tag(Timestamped, Base):
