@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import PageHeader from '../components/PageHeader'
-import ArtifactCard from '../components/ArtifactCard'
+import EntryCard from '../components/EntryCard'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
@@ -103,7 +103,7 @@ export default function ArtifactList() {
           <p className="mt-6 font-mono text-xs tracking-widest text-stone">显示 {filtered.length} 件</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((a) => (
-              <ArtifactCard key={a.id} item={a} />
+              <EntryCard key={a.id} to={`/artifact/${a.id}`} item={a} footer={`现藏：${a.current_location || '待核验'}`} />
             ))}
           </div>
         </>

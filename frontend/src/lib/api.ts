@@ -42,22 +42,27 @@ class ApiError extends Error {
   }
 }
 
+/** 从错误响应读取 body.detail 拼错误消息；解析失败回退状态码描述。 */
+async function apiError(res: Response): Promise<ApiError> {
+  let message = `请求失败（${res.status}）`
+  try {
+    const body = await res.json()
+    if (body?.detail) {
+      message = typeof body.detail === 'string' ? body.detail : message
+    }
+  } catch {
+    /* ignore parse errors */
+  }
+  return new ApiError(res.status, message)
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     ...init,
   })
   if (!res.ok) {
-    let message = `请求失败（${res.status}）`
-    try {
-      const body = await res.json()
-      if (body?.detail) {
-        message = typeof body.detail === 'string' ? body.detail : message
-      }
-    } catch {
-      /* ignore parse errors */
-    }
-    throw new ApiError(res.status, message)
+    throw await apiError(res)
   }
   return res.json() as Promise<T>
 }
@@ -156,16 +161,7 @@ async function adminFetch<T>(path: string, init?: RequestInit, raw = false): Pro
     throw new ApiError(401, '登录已过期，请重新登录')
   }
   if (!res.ok) {
-    let message = `请求失败（${res.status}）`
-    try {
-      const body = await res.json()
-      if (body?.detail) {
-        message = typeof body.detail === 'string' ? body.detail : message
-      }
-    } catch {
-      /* ignore parse errors */
-    }
-    throw new ApiError(res.status, message)
+    throw await apiError(res)
   }
   if (res.status === 204) return undefined as T
   return res.json() as Promise<T>

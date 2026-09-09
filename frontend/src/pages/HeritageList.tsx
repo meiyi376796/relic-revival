@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import PageHeader from '../components/PageHeader'
-import HeritageCard from '../components/HeritageCard'
+import EntryCard from '../components/EntryCard'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
@@ -104,7 +104,7 @@ export default function HeritageList() {
           <p className="mt-6 font-mono text-xs tracking-widest text-stone">显示 {filtered.length} 项</p>
           <div className="mt-4 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {filtered.map((h) => (
-              <HeritageCard key={h.id} item={h} />
+              <EntryCard key={h.id} to={`/heritage/${h.id}`} item={h} footer={h.region?.name || '地区待核验'} />
             ))}
           </div>
         </>

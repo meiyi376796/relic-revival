@@ -4,7 +4,8 @@ import PageHeader from '../components/PageHeader'
 import Chip from '../components/Chip'
 import CoverImage from '../components/CoverImage'
 import DyadCard from '../components/DyadCard'
-import ArtifactCard from '../components/ArtifactCard'
+import EntryCard from '../components/EntryCard'
+import SourceNote from '../components/SourceNote'
 import Gallery from '../components/Gallery'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
@@ -115,10 +116,7 @@ export default function ArtifactDetail() {
             </div>
           </dl>
 
-          <div className="border-t border-ink/20 pt-4 text-xs leading-6 text-stone">
-            <div className="font-mono tracking-[0.3em] text-ink/70">资料来源</div>
-            <p className="mt-2 font-kai">当前为开发演示数据，正式内容由内容团队录入并核验；来源与授权信息将随正式内容补充。</p>
-          </div>
+          <SourceNote />
 
           <Link
             to={`/feedback?target=${encodeURIComponent(item.name)}&type=artifact&id=${item.id}`}
@@ -133,7 +131,7 @@ export default function ArtifactDetail() {
         <DetailSection eyebrow="延伸" title="相关推荐">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((a) => (
-              <ArtifactCard key={a.id} item={a} />
+              <EntryCard key={a.id} to={`/artifact/${a.id}`} item={a} footer={`现藏：${a.current_location || '待核验'}`} />
             ))}
           </div>
         </DetailSection>

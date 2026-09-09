@@ -4,7 +4,8 @@ import PageHeader from '../components/PageHeader'
 import Chip from '../components/Chip'
 import CoverImage from '../components/CoverImage'
 import DyadCard from '../components/DyadCard'
-import HeritageCard from '../components/HeritageCard'
+import EntryCard from '../components/EntryCard'
+import SourceNote from '../components/SourceNote'
 import Gallery from '../components/Gallery'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
@@ -128,10 +129,7 @@ export default function HeritageDetail() {
             )}
           </div>
 
-          <div className="border-t border-ink/20 pt-4 text-xs leading-6 text-stone">
-            <div className="font-mono tracking-[0.3em] text-ink/70">资料来源</div>
-            <p className="mt-2 font-kai">当前为开发演示数据，正式内容由内容团队录入并核验；来源与授权信息将随正式内容补充。</p>
-          </div>
+          <SourceNote />
 
           <Link
             to={`/feedback?target=${encodeURIComponent(item.name)}&type=heritage&id=${item.id}`}
@@ -146,7 +144,7 @@ export default function HeritageDetail() {
         <DetailSection eyebrow="延伸" title="相关推荐">
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {related.map((h) => (
-              <HeritageCard key={h.id} item={h} />
+              <EntryCard key={h.id} to={`/heritage/${h.id}`} item={h} footer={h.region?.name || '地区待核验'} />
             ))}
           </div>
         </DetailSection>

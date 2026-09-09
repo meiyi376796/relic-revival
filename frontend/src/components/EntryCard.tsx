@@ -1,13 +1,21 @@
 import { Link } from 'react-router-dom'
-import type { HeritageOut } from '../lib/api'
+import type { ArtifactOut, HeritageOut } from '../lib/api'
 import CoverImage from './CoverImage'
 import Chip from './Chip'
 
-/** 非遗卡片：册页一格，hover 时图像由「拓片」褪回彩色 */
-export default function HeritageCard({ item }: { item: HeritageOut }) {
+/** 非遗/文物通用卡片：册页一格，hover 时图像由「拓片」褪回彩色 */
+export default function EntryCard({
+  to,
+  item,
+  footer,
+}: {
+  to: string
+  item: HeritageOut | ArtifactOut
+  footer: string
+}) {
   return (
     <Link
-      to={`/heritage/${item.id}`}
+      to={to}
       className="group block border border-ink/25 bg-surface p-3 transition-all duration-200 hover:-translate-y-0.5 hover:border-ink hover:bg-paper hover:shadow-[0_8px_24px_-8px_rgba(36,34,27,0.28)]"
     >
       <CoverImage src={item.cover_image} title={item.name} />
@@ -21,9 +29,7 @@ export default function HeritageCard({ item }: { item: HeritageOut }) {
       {item.description && (
         <p className="line-clamp-2 mt-2 text-sm leading-relaxed text-ink/70">{item.description}</p>
       )}
-      <div className="mt-3 border-t border-ink/15 pt-2 font-kai text-xs text-stone">
-        {item.region?.name || '地区待核验'}
-      </div>
+      <div className="mt-3 border-t border-ink/15 pt-2 font-kai text-xs text-stone">{footer}</div>
     </Link>
   )
 }
