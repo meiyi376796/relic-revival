@@ -17,16 +17,6 @@ def pk() -> str:
     return str(uuid4())
 
 
-heritage_tags = Table(
-    "heritage_tags", Base.metadata,
-    Column("heritage_id", ForeignKey("heritages.id", ondelete="CASCADE"), primary_key=True),
-    Column("tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
-)
-artifact_tags = Table(
-    "artifact_tags", Base.metadata,
-    Column("artifact_id", ForeignKey("artifacts.id", ondelete="CASCADE"), primary_key=True),
-    Column("tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
-)
 heritage_artifacts = Table(
     "heritage_artifacts", Base.metadata,
     Column("heritage_id", ForeignKey("heritages.id", ondelete="CASCADE"), primary_key=True),
@@ -72,7 +62,6 @@ class Heritage(Timestamped, Base):
     inheritors: Mapped[list["Inheritor"]] = relationship(back_populates="heritage", cascade="all, delete-orphan")
     artifacts: Mapped[list["Artifact"]] = relationship(secondary=heritage_artifacts, back_populates="heritages")
     media: Mapped[list["Media"]] = relationship(back_populates="heritage", cascade="all, delete-orphan", order_by="Media.sort")
-    tags: Mapped[list["Tag"]] = relationship(secondary=heritage_tags, back_populates="heritages")
 
 
 class Inheritor(Timestamped, Base):
@@ -96,7 +85,6 @@ class Artifact(Timestamped, Base):
     cover_image: Mapped[str | None] = mapped_column(String(255))
     heritages: Mapped[list[Heritage]] = relationship(secondary=heritage_artifacts, back_populates="artifacts")
     media: Mapped[list["Media"]] = relationship(back_populates="artifact", cascade="all, delete-orphan", order_by="Media.sort")
-    tags: Mapped[list["Tag"]] = relationship(secondary=artifact_tags, back_populates="artifacts")
 
 
 class Media(Timestamped, Base):
@@ -143,11 +131,4 @@ class User(Timestamped, Base):
     role: Mapped[str] = mapped_column(String(16), default="editor", server_default="editor")
 
 
-class Tag(Timestamped, Base):
-    __tablename__ = "tags"
-    name: Mapped[str] = mapped_column(String(80), unique=True)
-    heritages: Mapped[list[Heritage]] = relationship(secondary=heritage_tags, back_populates="tags")
-    artifacts: Mapped[list[Artifact]] = relationship(secondary=artifact_tags, back_populates="tags")
-
-
-__all__ = ["Artifact", "Feedback", "Heritage", "Inheritor", "Media", "Region", "StatsEvent", "Tag", "User"]
+__all__ = ["Artifact", "Feedback", "Heritage", "Inheritor", "Media", "Region", "StatsEvent", "User"]

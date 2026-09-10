@@ -1,14 +1,14 @@
 """initial
 
-Revision ID: 4f7bc4c5f31a
+Revision ID: 7b25fd84a515
 Revises: 
-Create Date: 2026-09-09 09:33:23.543862
+Create Date: 2026-09-11 00:50:43.713264
 """
 from alembic import op
 import sqlalchemy as sa
 
 
-revision = '4f7bc4c5f31a'
+revision = '7b25fd84a515'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -79,18 +79,6 @@ def upgrade() -> None:
     )
     op.create_index(op.f('ix_stats_events_created_at'), 'stats_events', ['created_at'], unique=False)
     op.create_index(op.f('ix_stats_events_kind'), 'stats_events', ['kind'], unique=False)
-    op.create_table('tags',
-    sa.Column('name', sa.String(length=80), nullable=False),
-    sa.Column('id', sa.String(length=36), nullable=False),
-    sa.Column('source', sa.Text(), nullable=True),
-    sa.Column('license', sa.String(length=255), nullable=True),
-    sa.Column('status', sa.String(length=32), server_default='demo', nullable=False),
-    sa.Column('created_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
-    sa.Column('updated_at', sa.DateTime(timezone=True), server_default=sa.text('(CURRENT_TIMESTAMP)'), nullable=False),
-    sa.PrimaryKeyConstraint('id'),
-    sa.UniqueConstraint('name')
-    )
-    op.create_index(op.f('ix_tags_status'), 'tags', ['status'], unique=False)
     op.create_table('users',
     sa.Column('email', sa.String(length=255), nullable=False),
     sa.Column('display_name', sa.String(length=120), nullable=True),
@@ -106,13 +94,6 @@ def upgrade() -> None:
     sa.UniqueConstraint('email')
     )
     op.create_index(op.f('ix_users_status'), 'users', ['status'], unique=False)
-    op.create_table('artifact_tags',
-    sa.Column('artifact_id', sa.String(length=36), nullable=False),
-    sa.Column('tag_id', sa.String(length=36), nullable=False),
-    sa.ForeignKeyConstraint(['artifact_id'], ['artifacts.id'], ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['tag_id'], ['tags.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('artifact_id', 'tag_id')
-    )
     op.create_table('heritages',
     sa.Column('name', sa.String(length=200), nullable=False),
     sa.Column('category', sa.String(length=120), nullable=True),
@@ -139,13 +120,6 @@ def upgrade() -> None:
     sa.ForeignKeyConstraint(['artifact_id'], ['artifacts.id'], ondelete='CASCADE'),
     sa.ForeignKeyConstraint(['heritage_id'], ['heritages.id'], ondelete='CASCADE'),
     sa.PrimaryKeyConstraint('heritage_id', 'artifact_id')
-    )
-    op.create_table('heritage_tags',
-    sa.Column('heritage_id', sa.String(length=36), nullable=False),
-    sa.Column('tag_id', sa.String(length=36), nullable=False),
-    sa.ForeignKeyConstraint(['heritage_id'], ['heritages.id'], ondelete='CASCADE'),
-    sa.ForeignKeyConstraint(['tag_id'], ['tags.id'], ondelete='CASCADE'),
-    sa.PrimaryKeyConstraint('heritage_id', 'tag_id')
     )
     op.create_table('inheritors',
     sa.Column('name', sa.String(length=120), nullable=False),
@@ -189,16 +163,12 @@ def downgrade() -> None:
     op.drop_table('media')
     op.drop_index(op.f('ix_inheritors_status'), table_name='inheritors')
     op.drop_table('inheritors')
-    op.drop_table('heritage_tags')
     op.drop_table('heritage_artifacts')
     op.drop_index(op.f('ix_heritages_status'), table_name='heritages')
     op.drop_index(op.f('ix_heritages_name'), table_name='heritages')
     op.drop_table('heritages')
-    op.drop_table('artifact_tags')
     op.drop_index(op.f('ix_users_status'), table_name='users')
     op.drop_table('users')
-    op.drop_index(op.f('ix_tags_status'), table_name='tags')
-    op.drop_table('tags')
     op.drop_index(op.f('ix_stats_events_kind'), table_name='stats_events')
     op.drop_index(op.f('ix_stats_events_created_at'), table_name='stats_events')
     op.drop_table('stats_events')
