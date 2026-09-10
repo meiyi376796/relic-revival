@@ -44,7 +44,7 @@ function Layout() {
           <Route path="/" element={<Home />} />
           <Route path="/heritage" element={<HeritageList />} />
           <Route path="/heritage/:id" element={<HeritageDetail />} />
-          <Route path="/artifacts" element={<ArtifactList />} />
+          <Route path="/artifact" element={<ArtifactList />} />
           <Route path="/artifact/:id" element={<ArtifactDetail />} />
           <Route path="/search" element={<SearchPage />} />
           <Route path="/feedback" element={<FeedbackPage />} />

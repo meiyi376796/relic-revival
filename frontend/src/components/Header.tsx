@@ -5,7 +5,7 @@ import SearchBar from './SearchBar'
 const NAV = [
   { to: '/', label: '首页' },
   { to: '/heritage', label: '非遗名录' },
-  { to: '/artifacts', label: '文物典藏' },
+  { to: '/artifact', label: '文物典藏' },
   { to: '/feedback', label: '反馈' },
   { to: '/about', label: '关于' },
 ]

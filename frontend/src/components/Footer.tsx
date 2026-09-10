@@ -3,7 +3,7 @@ import Seal from './Seal'
 
 const FOOTER_LINKS = [
   { to: '/heritage', label: '非遗名录' },
-  { to: '/artifacts', label: '文物典藏' },
+  { to: '/artifact', label: '文物典藏' },
   { to: '/search', label: '检索' },
   { to: '/feedback', label: '反馈纠错' },
   { to: '/about', label: '关于项目' },
