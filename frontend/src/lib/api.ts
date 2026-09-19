@@ -93,7 +93,7 @@ export const api = {
       `${BASE}/search${qs({ q, page, page_size: pageSize })}`,
     ),
 
-  submitFeedback: (body: components['schemas']['FeedbackCreate']) =>
+  submitFeedback: (body: components['schemas']['FeedbackIn']) =>
     request<components['schemas']['FeedbackOut']>(`${BASE}/feedback`, {
       method: 'POST',
       body: JSON.stringify(body),

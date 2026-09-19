@@ -135,7 +135,7 @@ export function CheckList({
   values: string[]
   onChange: (v: string[]) => void
 }) {
-  if (options.length === 0) return <p className="text-xs text-[var(--adm-dim)]">暂无可选项</p>
+  if (options.length === 0) return <p className="text-xs text-[var(--adm-dim)]">暂无可选项。</p>
   const toggle = (v: string) =>
     onChange(values.includes(v) ? values.filter((x) => x !== v) : [...values, v])
   return (

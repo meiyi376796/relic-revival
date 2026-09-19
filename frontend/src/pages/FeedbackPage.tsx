@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import { useMeta } from '../hooks/useMeta'
 import type { components } from '../api/generated'
 
-type FeedbackCreate = components['schemas']['FeedbackCreate']
+type FeedbackIn = components['schemas']['FeedbackIn']
 
 const TYPES = ['内容纠错', '内容建议', '补充素材', '其他'] as const
 
@@ -55,7 +55,7 @@ export default function FeedbackPage() {
     if (!valid) return
     setSubmitting(true)
     setError(null)
-    const body: FeedbackCreate = {
+    const body: FeedbackIn = {
       message: message.trim(),
       feedback_type: type,
       contact: contact.trim() || null,

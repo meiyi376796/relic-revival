@@ -24,11 +24,18 @@ export function serveDist(dist, api) {
     if (path.startsWith('/api/') || path.startsWith('/media/')) {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
-      const upstream = await fetch(api + path, {
-        method: req.method,
-        headers: { 'content-type': req.headers['content-type'] ?? '' },
-        body: chunks.length ? Buffer.concat(chunks) : undefined,
-      })
+      let upstream
+      try {
+        upstream = await fetch(api + path, {
+          method: req.method,
+          headers: { 'content-type': req.headers['content-type'] ?? '' },
+          body: chunks.length ? Buffer.concat(chunks) : undefined,
+        })
+      } catch {
+        res.writeHead(502)
+        res.end('后端不可达')
+        return
+      }
       res.writeHead(upstream.status, { 'content-type': upstream.headers.get('content-type') ?? '' })
       res.end(Buffer.from(await upstream.arrayBuffer()))
       return

@@ -52,7 +52,7 @@ export default function AdminUsersPage() {
   }
 
   const remove = async (u: UserOut) => {
-    if (!window.confirm(`删除账号「${u.email}」？`)) return
+    if (!window.confirm(`确定删除账号「${u.email}」？`)) return
     setBusyId(u.id)
     setActionError(null)
     try {

@@ -177,7 +177,7 @@ function TrafficBlock() {
           <div className="adm-panel border border-[var(--adm-line-strong)] px-5 py-4">
             {panelHeader('TOP TERMS', '检索热词')}
             {data.top_terms.length === 0 ? (
-              <p className="mt-4 text-sm text-[var(--adm-dim)]">暂无检索记录</p>
+              <p className="mt-4 text-sm text-[var(--adm-dim)]">暂无检索记录。</p>
             ) : (
               <ul className="mt-4 space-y-2">
                 {data.top_terms.map((t, i) => (

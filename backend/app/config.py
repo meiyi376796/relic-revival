@@ -21,7 +21,7 @@ class Settings(BaseSettings):
     # JWT 签名密钥。默认每次启动随机生成（重启后旧 token 全部失效）；生产环境必须用 RR_SECRET_KEY 固定
     secret_key: str = Field(default_factory=lambda: secrets.token_urlsafe(32))
 
-    # 首次启动自动创建管理员的凭据：两者都配置且库中尚无管理员时生效（幂等），不配置则跳过
+    # 首次启动自动创建管理员的凭据：两者都配置且库中尚无审核账号时生效（幂等），不配置则跳过
     admin_email: str | None = None
     admin_password: str | None = None
 

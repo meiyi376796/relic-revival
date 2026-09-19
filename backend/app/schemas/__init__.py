@@ -101,7 +101,7 @@ class SearchResult(APIModel):
     artifacts: ArtifactPage
 
 
-class FeedbackCreate(BaseModel):
+class FeedbackIn(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
     email: str | None = None
     feedback_type: str | None = None

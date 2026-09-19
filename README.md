@@ -9,7 +9,7 @@
 | 前端 | Vite + React + TypeScript 5.x + React Router + Tailwind CSS + ECharts |
 | 地图 | ECharts + 中国 GeoJSON（离线，需带审图号合规底图） |
 | SEO（阶段 3） | 构建后预渲染（Playwright 快照）+ `sitemap.xml` + Open Graph（保持静态部署） |
-| 后端 | Python 3.11+ / FastAPI / SQLAlchemy 2.0 / Pydantic |
+| 后端 | Python 3.13 / FastAPI / SQLAlchemy 2.0 / Pydantic |
 | 数据库 | PostgreSQL（生产）；SQLite 仅本地开发/测试 |
 | AI（阶段 4） | 基于资料的智能问答 / 智能检索（Python 侧实现） |
 
@@ -95,7 +95,7 @@ npm run build
 
 ## 数据模型
 
-模型定义在 `backend/app/models/__init__.py`，字段细节以源码为准。所有实体继承 `Timestamped`（自带 `id/source/license/status/created_at/updated_at`）。核心实体：Region（地区）、Heritage（非遗项目，关联地区与传承人，与文物多对多）、Artifact（文物）、Inheritor（传承人）、Feedback（反馈），另有 Media（媒体附件）与 User（管理员）。
+模型定义在 `backend/app/models/__init__.py`，字段细节以源码为准。所有实体继承 `Timestamped`（自带 `id/source/license/status/created_at/updated_at`）。核心实体：Region（地区）、Heritage（非遗项目，关联地区与传承人，与文物多对多）、Artifact（文物）、Inheritor（传承人）、Feedback（反馈），另有 Media（媒体附件）、StatsEvent（站点统计事件）与 User（管理员）。
 
 ## 部署
 

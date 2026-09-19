@@ -6,7 +6,7 @@ import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
 import { useMeta } from '../hooks/useMeta'
-import { FilterSelect } from './HeritageList'
+import FilterSelect from '../components/FilterSelect'
 
 const META = {
   title: '文物典藏',

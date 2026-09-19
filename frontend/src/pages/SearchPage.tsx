@@ -105,7 +105,7 @@ export default function SearchPage() {
           <ResultGroup
             title="非遗技艺"
             count={heritages.length}
-            emptyHint="没有匹配的非遗技艺"
+            emptyHint="没有匹配的非遗技艺。"
           >
             {heritages.map((h) => (
               <Link key={h.id} to={`/heritage/${h.id}`} className="group flex gap-4 border border-ink/25 bg-surface p-3 transition-colors hover:border-ink hover:bg-paper">
@@ -124,7 +124,7 @@ export default function SearchPage() {
             ))}
           </ResultGroup>
 
-          <ResultGroup title="文物" count={artifacts.length} emptyHint="没有匹配的文物">
+          <ResultGroup title="文物" count={artifacts.length} emptyHint="没有匹配的文物。">
             {artifacts.map((a) => (
               <Link key={a.id} to={`/artifact/${a.id}`} className="group flex gap-4 border border-ink/25 bg-surface p-3 transition-colors hover:border-ink hover:bg-paper">
                 <CoverImage src={a.cover_image} title={a.name} className="w-28 shrink-0" />

@@ -234,6 +234,10 @@ export default function Home() {
               <Skeleton className="h-36" />
               <Skeleton className="h-36" />
             </div>
+          ) : error ? (
+            <div className="mt-10">
+              <ErrorState message={error} onRetry={refetch} />
+            </div>
           ) : featured.length === 0 ? (
             <p className="mt-10 font-kai text-sm text-stone">精选内容整理中。</p>
           ) : (

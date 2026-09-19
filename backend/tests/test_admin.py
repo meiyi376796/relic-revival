@@ -254,6 +254,23 @@ def test_inheritor_crud_roundtrip(client):
     ).status_code == 404
 
 
+def test_create_rejects_dangling_foreign_keys(client):
+    token = login(client)
+    # 请求体里的外键指向不存在的资源时返回 422，而不是数据库外键错误的 500
+    bad_heritage = client.post(
+        "/api/admin/heritages",
+        json={"name": "孤儿非遗", "region_id": "no-such-region"},
+        headers=auth(token),
+    )
+    assert bad_heritage.status_code == 422
+    bad_inheritor = client.post(
+        "/api/admin/inheritors",
+        json={"name": "孤儿传承人", "heritage_id": "no-such-heritage"},
+        headers=auth(token),
+    )
+    assert bad_inheritor.status_code == 422
+
+
 def test_media_upload_validation(client, tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "media_dir", str(tmp_path))
     token = login(client)

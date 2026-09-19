@@ -507,8 +507,8 @@ export interface components {
             /** File */
             file: string;
         };
-        /** FeedbackCreate */
-        FeedbackCreate: {
+        /** FeedbackIn */
+        FeedbackIn: {
             /** Message */
             message: string;
             /** Email */
@@ -1080,7 +1080,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FeedbackCreate"];
+                "application/json": components["schemas"]["FeedbackIn"];
             };
         };
         responses: {

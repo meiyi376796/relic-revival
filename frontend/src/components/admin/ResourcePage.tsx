@@ -103,7 +103,7 @@ export default function ResourcePage<T extends { id: string }, D, B>(cfg: Resour
         <input
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="按名称关键字搜索"
+          placeholder="按名称关键词搜索"
           className="adm-input w-72"
         />
         <button type="submit" className="adm-btn adm-btn-outline">
@@ -133,7 +133,7 @@ export default function ResourcePage<T extends { id: string }, D, B>(cfg: Resour
         <div className="mt-6">
           <EmptyState
             title={keyword ? '没有匹配的条目' : `暂无${cfg.title}`}
-            desc={keyword ? '试试其他关键字。' : `点击右上角「新建${cfg.title}」录入第一条。`}
+            desc={keyword ? '试试其他关键词。' : `点击右上角「新建${cfg.title}」录入第一条。`}
             borderClassName="border-[var(--adm-line)]"
           />
         </div>

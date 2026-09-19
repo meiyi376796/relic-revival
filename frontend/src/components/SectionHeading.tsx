@@ -4,7 +4,7 @@ type SectionHeadingProps = { eyebrow?: string; title: string; note?: ReactNode; 
 
 /**
  * 版块题识：卷次小字 + 衬线大题 + 楷体按语。
- * eyebrow 用「卷一 · 舆图」这类卷次，承担真实的编目信息。
+ * eyebrow 为题上小字（如「卷一 · 舆图」「缘起」），承担编目信息。
  */
 export default function SectionHeading({ eyebrow, title, note, className = '' }: SectionHeadingProps) {
   return (

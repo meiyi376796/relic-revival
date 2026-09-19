@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import PageHeader from '../components/PageHeader'
 import EntryCard from '../components/EntryCard'
+import FilterSelect from '../components/FilterSelect'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import { api } from '../lib/api'
@@ -112,35 +113,3 @@ export default function HeritageList() {
     </div>
   )
 }
-
-function FilterSelect({
-  label,
-  value,
-  onChange,
-  options,
-}: {
-  label: string
-  value: string
-  onChange: (v: string) => void
-  options: Options[]
-}) {
-  return (
-    <label className="flex items-center gap-2 text-sm text-ink/75">
-      <span className="font-mono text-xs tracking-widest text-stone">{label}</span>
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="input select font-mono"
-      >
-        <option value="">全部</option>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </label>
-  )
-}
-
-export { FilterSelect }

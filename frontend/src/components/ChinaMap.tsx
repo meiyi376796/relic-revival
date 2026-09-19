@@ -18,7 +18,7 @@ import Seal from './Seal'
  */
 echarts.use([GeoComponent, EffectScatterChart, TooltipComponent, CanvasRenderer])
 
-/* 省份名 ↔ 地区名 兼容匹配（如「浙江省」↔「浙江·良渚」） */
+/* 省份名 ↔ 地区名 双向包含匹配（如「浙江省」↔「浙江」） */
 function regionMatchesProvince(province: string, regionName?: string | null): boolean {
   if (!regionName) return false
   return regionName.includes(province) || province.includes(regionName)

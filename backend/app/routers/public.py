@@ -13,7 +13,7 @@ from app.models import Artifact, Feedback, Heritage, Region, StatsEvent
 from app.schemas import (
     ArtifactOut,
     ArtifactPage,
-    FeedbackCreate,
+    FeedbackIn,
     FeedbackOut,
     HeritageOut,
     HeritagePage,
@@ -87,13 +87,21 @@ def heritage_detail(item_id: str, db: Session = Depends(get_db)):
 
 @router.get("/artifacts", response_model=ArtifactPage)
 def artifacts(page: int = Query(1, ge=1), page_size: int = Query(20, ge=1, le=100), db: Session = Depends(get_db)):
-    stmt = select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).order_by(Artifact.name)
+    stmt = (
+        select(Artifact)
+        .options(selectinload(Artifact.heritages), selectinload(Artifact.media))
+        .order_by(Artifact.name)
+    )
     return paginate(stmt, page, page_size, db, artifact_dto)
 
 
 @router.get("/artifacts/{item_id}", response_model=ArtifactOut)
 def artifact_detail(item_id: str, db: Session = Depends(get_db)):
-    item = db.scalar(select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).where(Artifact.id == item_id))
+    item = db.scalar(
+        select(Artifact)
+        .options(selectinload(Artifact.heritages), selectinload(Artifact.media))
+        .where(Artifact.id == item_id)
+    )
     if not item:
         raise HTTPException(404, "Artifact not found")
     return artifact_dto(item)
@@ -153,7 +161,7 @@ def search(
 
 
 @router.post("/feedback", response_model=FeedbackOut, status_code=201)
-def feedback(payload: FeedbackCreate, request: Request, db: Session = Depends(get_db)):
+def feedback(payload: FeedbackIn, request: Request, db: Session = Depends(get_db)):
     client_ip = request.client.host if request.client else "unknown"
     check_feedback_rate_limit(client_ip)
     item = Feedback(**payload.model_dump(), status="pending", source="public API")

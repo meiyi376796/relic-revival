@@ -64,7 +64,7 @@ export default function DyadCard({ heritage, artifact }: DyadCardProps) {
         </Link>
       ) : (
         <div className="flex items-center justify-center border border-dashed border-stone/50 p-5 text-center font-kai text-sm text-stone">
-          暂无关联文物，欢迎补充
+          暂无关联文物，欢迎补充。
         </div>
       )}
     </div>

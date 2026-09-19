@@ -8,7 +8,14 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request, UploadFil
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth import check_login_rate_limit, create_access_token, get_admin_user, get_reviewer_user, hash_password, verify_password
+from app.auth import (
+    check_login_rate_limit,
+    create_access_token,
+    get_admin_user,
+    get_reviewer_user,
+    hash_password,
+    verify_password,
+)
 from app.config import settings
 from app.database import get_db
 from app.models import Artifact, Feedback, Heritage, Inheritor, Media, Region, StatsEvent, User
@@ -77,6 +84,12 @@ def _load_heritages(db: Session, ids: list[str]) -> list[Heritage]:
     if not ids:
         return []
     return list(db.scalars(select(Heritage).where(Heritage.id.in_(ids))).all())
+
+
+def _require_fk(db: Session, model: type, fk_id: str | None) -> None:
+    """请求体里的单值外键给了就必须存在，否则 422。"""
+    if fk_id is not None and db.get(model, fk_id) is None:
+        raise HTTPException(422, f"{model.__name__} not found")
 
 
 @router.post("/login", response_model=TokenOut)
@@ -237,6 +250,7 @@ def list_heritages(
 
 @router.post("/heritages", response_model=HeritageOut, status_code=201)
 def create_heritage(payload: HeritageIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    _require_fk(db, Region, payload.region_id)
     item = Heritage(**payload.model_dump(exclude={"artifact_ids", "media_urls"}))
     if payload.artifact_ids is not None:
         item.artifacts = _load_artifacts(db, payload.artifact_ids)
@@ -256,7 +270,10 @@ def update_heritage(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Heritage, item_id)
-    for key, value in payload.model_dump(exclude={"artifact_ids", "media_urls"}, exclude_unset=True).items():
+    fields = payload.model_dump(exclude={"artifact_ids", "media_urls"}, exclude_unset=True)
+    if "region_id" in fields:
+        _require_fk(db, Region, fields["region_id"])
+    for key, value in fields.items():
         setattr(item, key, value)
     # artifact_ids 给了就整体替换，没给（None）保持原有关联不动
     if payload.artifact_ids is not None:
@@ -285,7 +302,11 @@ def list_artifacts(
     db: Session = Depends(get_db),
     admin: User = Depends(get_admin_user),
 ):
-    stmt = select(Artifact).options(selectinload(Artifact.heritages), selectinload(Artifact.media)).order_by(Artifact.name)
+    stmt = (
+        select(Artifact)
+        .options(selectinload(Artifact.heritages), selectinload(Artifact.media))
+        .order_by(Artifact.name)
+    )
     if q:
         stmt = stmt.where(Artifact.name.ilike(f"%{q}%"))
     return paginate(stmt, page, page_size, db, artifact_dto)
@@ -349,6 +370,7 @@ def list_inheritors(
 
 @router.post("/inheritors", response_model=InheritorAdminOut, status_code=201)
 def create_inheritor(payload: InheritorIn, db: Session = Depends(get_db), admin: User = Depends(get_admin_user)):
+    _require_fk(db, Heritage, payload.heritage_id)
     item = Inheritor(**payload.model_dump())
     db.add(item)
     db.commit()
@@ -364,7 +386,10 @@ def update_inheritor(
     admin: User = Depends(get_admin_user),
 ):
     item = _get_or_404(db, Inheritor, item_id)
-    for key, value in payload.model_dump(exclude_unset=True).items():
+    fields = payload.model_dump(exclude_unset=True)
+    if "heritage_id" in fields:
+        _require_fk(db, Heritage, fields["heritage_id"])
+    for key, value in fields.items():
         setattr(item, key, value)
     db.commit()
     db.refresh(item)
