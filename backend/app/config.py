@@ -31,5 +31,8 @@ class Settings(BaseSettings):
     # 管理后台 token 有效期（小时）
     token_expire_hours: int = 12
 
+    # 站点对外地址（生产域名），用于 robots.txt / sitemap.xml 中的绝对 URL
+    site_url: str = "http://localhost:4173"
+
 
 settings = Settings()

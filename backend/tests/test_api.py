@@ -171,3 +171,19 @@ def test_seed_is_repeatable(session_factory, monkeypatch):
     db = session_factory()
     assert [db.scalar(select(func.count()).select_from(model)) for model in (Region, Heritage, Artifact, Inheritor)] == [10, 10, 10, 10]
     db.close()
+
+
+def test_robots_and_sitemap(client, session_factory):
+    insert_sample_data(session_factory)
+
+    robots = client.get("/robots.txt")
+    assert robots.status_code == 200
+    assert "Disallow: /admin" in robots.text
+    assert "Sitemap: http" in robots.text
+
+    sitemap = client.get("/sitemap.xml")
+    assert sitemap.status_code == 200
+    assert sitemap.headers["content-type"].startswith("application/xml")
+    assert "/heritage/heritage-test" in sitemap.text
+    assert "/artifact/artifact-test" in sitemap.text
+    assert "<lastmod>" in sitemap.text

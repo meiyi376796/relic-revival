@@ -6,9 +6,11 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "prerender": "node scripts/prerender.mjs",
     "api:types": "openapi-typescript ${RR_API_URL:-http://127.0.0.1:8000}/openapi.json -o src/api/generated.ts",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "e2e": "node scripts/e2e-check.mjs",
+    "preview": "node scripts/serve.mjs"
   },
   "dependencies": {
     "@tailwindcss/vite": "^4",
@@ -25,6 +27,7 @@
     "@vitejs/plugin-react": "^6",
     "openapi-typescript": "^7",
     "oxlint": "^1",
+    "playwright": "^1.63.0",
     "typescript": "^5",
     "vite": "^8"
   }

@@ -8,12 +8,10 @@
 | --- | --- |
 | 前端 | Vite + React + TypeScript 5.x + React Router + Tailwind CSS + ECharts |
 | 地图 | ECharts + 中国 GeoJSON（离线，需带审图号合规底图） |
-| SEO（阶段 3） | Vike（React SSG）预渲染 + `sitemap.xml` + Open Graph（保持静态部署） |
+| SEO（阶段 3） | 构建后预渲染（Playwright 快照）+ `sitemap.xml` + Open Graph（保持静态部署） |
 | 后端 | Python 3.11+ / FastAPI / SQLAlchemy 2.0 / Pydantic |
 | 数据库 | PostgreSQL（生产）；SQLite 仅本地开发/测试 |
 | AI（阶段 4） | 基于资料的智能问答 / 智能检索（Python 侧实现） |
-
-> 决策依据详见开发计划文档。
 
 ## 视觉规范
 
@@ -21,7 +19,7 @@
 
 | 项 | 约定 |
 | --- | --- |
-| 色彩 | 宣纸 `paper #EEEBE0` / 新宣 `surface #F7F4EA` / 松烟墨 `ink #24221B` / 青石 `stone #6E7873` / 拓灰 `rub #A9A495` / 朱砂 `cinnabar #9E3B2C` |
+| 色彩 | 宣纸 `paper #EEEBE0` / 新宣 `surface #F7F4EA` / 松烟墨 `ink #24221B` / 青石 `stone #636C68` / 拓灰 `rub #A9A495` / 朱砂 `cinnabar #9E3B2C` |
 | 字体 | 衬线（标题）/ 无衬线（正文）/ 楷体 `font-kai`（按语、引文）/ 等宽（编目数据） |
 | 控件 | 三档高度 30 / 38 / 46px，按钮与输入框同档同高；`btn(-primary/-outline/-cinnabar/-paper)`、`input(-lg)`、`select` 工具类统一样式，不写一次性按钮 |
 | 结构装置 | 题签 `ti-slip`、碑额双线 `rule-double-b`、反白拓片 `slab`、朱批 `zhu-mark`、钤印动效 `animate-stamp`（仅装饰，内容不依赖动画） |
@@ -36,7 +34,8 @@
 ```
 relic-revival/
 ├── frontend/           # Vite + React + TS（SPA，可静态部署）
-│   └── src/
+│   ├── src/
+│   └── scripts/        # serve.mjs（预览）/ prerender.mjs（预渲染）/ e2e-check.mjs（冒烟）
 ├── backend/            # FastAPI + SQLAlchemy + SQLite
 │   ├── app/
 │   │   ├── main.py
@@ -59,9 +58,12 @@ relic-revival/
 
 ```bash
 npm install
-npm run dev       # 本地开发（Vite dev server，默认 5173）
-npm run lint      # oxlint 静态检查
-npm run build     # 生产构建（静态文件输出到 dist/）
+npm run dev         # 本地开发（Vite dev server，默认 5173）
+npm run lint        # oxlint 静态检查
+npm run build       # 生产构建（静态文件输出到 dist/）
+npm run prerender   # 预渲染内容页为静态 HTML（需后端 API 在线）
+npm run preview     # 预览 dist/（解析规则与生产 Nginx 一致，:4173）
+npm run e2e         # E2E 冒烟：9 公开页 × 3 视口，查溢出与报错（需 preview 在线）
 ```
 
 后端（在 `backend/` 下，使用 uv）：
@@ -88,7 +90,7 @@ npm run build
 
 ## 数据库迁移
 
-表结构由 Alembic 管理：`uv run alembic upgrade head` 建表，`seed.py` 只填充演示数据。每次提交的 schema 变更合并为一条迁移（autogenerate 后把该次提交内的改动归并），不逐字段堆。本地重建：删除 `backend/relic_revival.db`，依次运行迁移与 seed。
+表结构由 Alembic 管理，全程只有一条 `initial` 迁移：schema 变更时删除 `migrations/versions/` 旧文件后 autogenerate 重建，不逐版本堆叠。`uv run alembic upgrade head` 建表，`seed.py` 只填充演示数据。本地重建：删除 `backend/relic_revival.db`，依次运行迁移与 seed。
 
 ## 数据模型
 
@@ -96,7 +98,7 @@ npm run build
 
 ## 部署
 
-学校环境未定，先按最通用形态准备：前端 `npm run build` 产出纯静态文件；后端生产用 PostgreSQL，经 `RR_DATABASE_URL=postgresql+psycopg://...` 切换，迁移照旧走 Alembic。Nginx 托管前端静态文件并把 `/api` 反代到后端，前后端同源、无需 CORS；SPA 路由需配 `try_files $uri /index.html;`，否则详情页直接刷新会 404。
+学校环境未定，先按最通用形态准备：前端 `npm run build && npm run prerender` 产出预渲染静态文件（预渲染需后端 API 在线，经 `RR_API_URL` 指定）；后端生产用 PostgreSQL，经 `RR_DATABASE_URL=postgresql+psycopg://...` 切换，迁移照旧走 Alembic。Nginx 托管前端静态文件并把 `/api`、`/media`、`/robots.txt`、`/sitemap.xml` 反代到后端，前后端同源、无需 CORS；SPA 路由配 `try_files $uri $uri/ /index.html;`（`$uri/` 命中预渲染的目录 index，缺 `$uri/` 详情页直刷会 404）。`robots.txt` 与 `sitemap.xml` 由后端动态生成，对外域名经 `RR_SITE_URL` 配置。
 
 ## 合规红线（上线前必须人工复核）
 
@@ -114,4 +116,4 @@ npm run build
 | 4 AI | 基于资料的智能问答 / 智能检索（核心之后做） |
 | 5 测试上线 | 测试、地图合规复核、部署、备案（如需）、迭代 |
 
-> 当前进度：阶段 1–2 已落地；阶段 0 的内容整理与合规底图确认尚未完成。
+> 当前进度：阶段 1–2 已落地，阶段 3 除富文本外已完成；阶段 0 的内容整理与合规底图确认尚未完成。
