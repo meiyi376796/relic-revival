@@ -104,10 +104,11 @@ def stats_traffic(db: Session = Depends(get_db), admin: User = Depends(get_admin
 
     pv_total = db.scalar(select(func.count()).select_from(StatsEvent).where(is_pageview)) or 0
     today = datetime.now(UTC).date()
-    pv_today = db.scalar(select(func.count()).select_from(StatsEvent).where(is_pageview, day == today.isoformat())) or 0
+    pv_today = db.scalar(select(func.count()).select_from(StatsEvent).where(is_pageview, day == today)) or 0
 
+    # func.date 在 SQLite 返回 str、PostgreSQL 返回 date，统一 str 后按 ISO 日期对齐
     rows = db.execute(select(day, func.count()).where(is_pageview).group_by(day)).all()
-    counts = {d: c for d, c in rows}
+    counts = {str(d): c for d, c in rows}
     # 近 7 日连续序列，无访问的日期补 0
     pv_by_day = [
         TrafficDayOut(date=(today - timedelta(days=i)).isoformat(), count=counts.get((today - timedelta(days=i)).isoformat(), 0))

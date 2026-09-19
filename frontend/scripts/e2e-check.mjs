@@ -1,6 +1,11 @@
-// E2E 冒烟：9 公开页 × (桌面 1440 + 移动 375/360) 检查横向溢出与控制台/请求报错。
+// E2E 冒烟：9 公开页 ×（桌面 1440 + 移动 375/360）检查横向溢出与控制台/请求报错。
 // 用法：node scripts/e2e-check.mjs [chromium|firefox|webkit]，默认 chromium。
-import { chromium, firefox, webkit } from 'playwright'
+import { join } from 'node:path'
+import { homedir } from 'node:os'
+
+// 浏览器装到数据目录而非系统缓存目录，防缓存清理工具回收；须在加载 playwright 前设置
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(homedir(), '.local', 'share', 'ms-playwright')
+const { chromium, firefox, webkit } = await import('playwright')
 
 const BASE = process.env.RR_PREVIEW_URL ?? 'http://localhost:4173'
 const PAGES = [

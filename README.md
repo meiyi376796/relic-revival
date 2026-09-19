@@ -49,6 +49,7 @@ relic-revival/
 │   ├── tests/          # pytest 集成测试
 │   ├── seed.py         # 写入演示数据
 │   └── pyproject.toml
+├── deploy/             # 部署：nginx.conf（站点配置）/ backup.sh（备份）
 └── README.md
 ```
 
@@ -99,6 +100,8 @@ npm run build
 ## 部署
 
 学校环境未定，先按最通用形态准备：前端 `npm run build && npm run prerender` 产出预渲染静态文件（预渲染需后端 API 在线，经 `RR_API_URL` 指定）；后端生产用 PostgreSQL，经 `RR_DATABASE_URL=postgresql+psycopg://...` 切换，迁移照旧走 Alembic。Nginx 托管前端静态文件并把 `/api`、`/media`、`/robots.txt`、`/sitemap.xml` 反代到后端，前后端同源、无需 CORS；SPA 路由配 `try_files $uri $uri/ /index.html;`（`$uri/` 命中预渲染的目录 index，缺 `$uri/` 详情页直刷会 404）。`robots.txt` 与 `sitemap.xml` 由后端动态生成，对外域名经 `RR_SITE_URL` 配置。
+
+完整站点配置见 `deploy/nginx.conf`（标记 TODO 的域名与路径按实际替换）；备份用 `deploy/backup.sh`：`pg_dump` 导出数据库 + 打包媒体目录，保留最近 14 份（`RR_BACKUP_KEEP`），建议 cron 每日执行。PostgreSQL 兼容性已在 PG 17 上实测（迁移、seed、公开与后台接口、统计聚合）。
 
 ## 合规红线（上线前必须人工复核）
 

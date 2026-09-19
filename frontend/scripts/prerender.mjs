@@ -2,9 +2,13 @@
 // 让不执行 JS 的爬虫直接读到正文。需要后端 API 在线（默认 :8000，RR_API_URL 覆盖）。
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
+import { homedir } from 'node:os'
 import { fileURLToPath } from 'node:url'
-import { chromium } from 'playwright'
 import { serveDist } from './serve.mjs'
+
+// 浏览器装到数据目录而非系统缓存目录，防缓存清理工具回收；须在加载 playwright 前设置
+process.env.PLAYWRIGHT_BROWSERS_PATH ??= join(homedir(), '.local', 'share', 'ms-playwright')
+const { chromium } = await import('playwright')
 
 const DIST = join(dirname(fileURLToPath(import.meta.url)), '..', 'dist')
 const API = process.env.RR_API_URL ?? 'http://127.0.0.1:8000'
