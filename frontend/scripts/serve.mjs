@@ -20,15 +20,22 @@ const MIME = {
 
 export function serveDist(dist, api) {
   return createServer(async (req, res) => {
-    const path = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname)
+    const url = new URL(req.url ?? '/', 'http://localhost')
+    const path = decodeURIComponent(url.pathname)
     if (path.startsWith('/api/') || path.startsWith('/media/')) {
       const chunks = []
       for await (const chunk of req) chunks.push(chunk)
+      // 逐头透传（对齐 Nginx 反代语义），仅剔除 fetch 自行管理的 hop-by-hop 头
+      const headers = {}
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (['host', 'connection', 'content-length', 'accept-encoding'].includes(k)) continue
+        headers[k] = Array.isArray(v) ? v.join(', ') : v
+      }
       let upstream
       try {
-        upstream = await fetch(api + path, {
+        upstream = await fetch(api + path + url.search, {
           method: req.method,
-          headers: { 'content-type': req.headers['content-type'] ?? '' },
+          headers,
           body: chunks.length ? Buffer.concat(chunks) : undefined,
         })
       } catch {
