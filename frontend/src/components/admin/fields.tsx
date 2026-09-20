@@ -6,16 +6,19 @@ export function Field({
   label,
   children,
   required,
+  hint,
 }: {
   label: string
   children: ReactNode
   required?: boolean
+  hint?: string
 }) {
   return (
     <label className="block">
       <span className="font-mono text-xs tracking-widest text-[var(--adm-dim)]">
         {label}
         {required && <span className="text-[var(--adm-cinnabar)]"> *</span>}
+        {hint && <span className="ml-2 font-sans text-[11px] tracking-normal opacity-70">{hint}</span>}
       </span>
       <div className="mt-1.5">{children}</div>
     </label>

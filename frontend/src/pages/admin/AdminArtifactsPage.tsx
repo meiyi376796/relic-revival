@@ -110,7 +110,7 @@ function ArtifactForm({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft
       <Field label="图集">
         <GalleryField value={draft.media_urls} onChange={(urls) => patch({ media_urls: urls })} />
       </Field>
-      <Field label="简介">
+      <Field label="简介" hint="支持 Markdown 语法">
         <textarea
           value={draft.description}
           onChange={(e) => patch({ description: e.target.value })}

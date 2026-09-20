@@ -119,7 +119,7 @@ function HeritageForm({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft
       <Field label="图集">
         <GalleryField value={draft.media_urls} onChange={(urls) => patch({ media_urls: urls })} />
       </Field>
-      <Field label="简介">
+      <Field label="简介" hint="支持 Markdown 语法">
         <textarea
           value={draft.description}
           onChange={(e) => patch({ description: e.target.value })}
@@ -127,7 +127,7 @@ function HeritageForm({ draft, patch }: { draft: Draft; patch: (p: Partial<Draft
           className={`${inputCls} resize-y leading-7`}
         />
       </Field>
-      <Field label="当代传承">
+      <Field label="当代传承" hint="支持 Markdown 语法">
         <textarea
           value={draft.contemporary}
           onChange={(e) => patch({ contemporary: e.target.value })}

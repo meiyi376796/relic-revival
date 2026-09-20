@@ -10,6 +10,7 @@ import Gallery from '../components/Gallery'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
 import Seal from '../components/Seal'
+import Markdown from '../components/Markdown'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
 import { summarize, useMeta } from '../hooks/useMeta'
@@ -75,7 +76,9 @@ export default function HeritageDetail() {
         <main className="min-w-0">
           {item.description && (
             <DetailSection eyebrow="概览" title="基本介绍">
-              <p className="border border-ink/20 bg-surface p-6 text-[15px] leading-8 text-ink/80">{item.description}</p>
+              <div className="border border-ink/20 bg-surface p-6 text-[15px] leading-8 text-ink/80">
+                <Markdown text={item.description} />
+              </div>
             </DetailSection>
           )}
 
@@ -87,7 +90,7 @@ export default function HeritageDetail() {
 
           {item.contemporary && (
             <DetailSection eyebrow="续脉" title="当代发展">
-              <p className="leading-8 text-ink/75">{item.contemporary}</p>
+              <Markdown text={item.contemporary} className="leading-8 text-ink/75" />
             </DetailSection>
           )}
 

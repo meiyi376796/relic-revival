@@ -9,6 +9,7 @@ import SourceNote from '../components/SourceNote'
 import Gallery from '../components/Gallery'
 import { Skeleton } from '../components/Skeleton'
 import { ErrorState, EmptyState } from '../components/State'
+import Markdown from '../components/Markdown'
 import { api } from '../lib/api'
 import { useFetch } from '../hooks/useApi'
 import { summarize, useMeta } from '../hooks/useMeta'
@@ -66,9 +67,9 @@ export default function ArtifactDetail() {
         <main className="min-w-0">
           {(item.description || item.story) && (
             <DetailSection eyebrow="源流" title="基本介绍">
-              <p className="border border-ink/20 bg-surface p-6 text-[15px] leading-8 text-ink/80">
-                {item.description || '介绍整理中。'}
-              </p>
+              <div className="border border-ink/20 bg-surface p-6 text-[15px] leading-8 text-ink/80">
+                <Markdown text={item.description || '介绍整理中。'} />
+              </div>
             </DetailSection>
           )}
 
