@@ -47,7 +47,7 @@ export default function Footer() {
         </div>
       </div>
       <div className="border-t border-paper/15 px-4 py-4 text-center font-mono text-[11px] tracking-widest text-paper/45">
-        © {new Date().getFullYear()} 文物新生项目组 · 历史文化与非遗技术的共生传播
+        © {new Date().getFullYear()} 文物新生项目组 · 历史文化与非遗技艺的共生传播
       </div>
     </footer>
   )

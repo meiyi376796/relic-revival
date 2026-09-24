@@ -66,10 +66,7 @@ export default function Home() {
       {/* ===== 卷首 · 反白拓片 ===== */}
       <section className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 pt-10 sm:pt-14">
         <div className="slab relative flex overflow-hidden">
-          <div className="ti-slip mx-5 my-8 hidden w-11 shrink-0 items-center justify-center text-sm font-bold text-ink sm:flex">
-            卷首题识
-          </div>
-          <div className="min-w-0 flex-1 px-6 py-12 sm:py-16 sm:pl-2 sm:pr-12">
+          <div className="min-w-0 flex-1 px-6 py-12 sm:px-12 sm:py-16">
             <p className="font-mono text-[11px] tracking-[0.4em] text-paper/50">器物与技艺的共生志</p>
             <h1 className="mt-6 text-5xl font-black leading-tight tracking-tight text-paper sm:text-7xl">
               文物新生
@@ -82,12 +79,12 @@ export default function Home() {
               <a href="#yutu" className="btn btn-paper btn-lg">
                 展卷 · 进入舆图
               </a>
-              <Link
-                to="/about"
+              <a
+                href="#gongsheng"
                 className="font-kai text-sm text-paper/60 underline-offset-4 transition-colors hover:text-paper hover:underline"
               >
                 何以共生 →
-              </Link>
+              </a>
             </div>
           </div>
           <Seal text="共生" size={64} tone="cinnabar" className="animate-stamp absolute bottom-8 right-8 hidden sm:block" />
@@ -222,7 +219,7 @@ export default function Home() {
       </section>
 
       {/* ===== 卷二 · 物技共生 ===== */}
-      <section className="mt-20 border-y border-ink/20 bg-surface">
+      <section id="gongsheng" className="mt-20 scroll-mt-20 border-y border-ink/20 bg-surface">
         <div className="mx-auto max-w-screen-2xl px-4 sm:px-6 lg:px-10 py-16 sm:py-20">
           <SectionHeading
             eyebrow="卷二 · 共生"
@@ -264,8 +261,8 @@ export default function Home() {
           <div>
             <SectionHeading eyebrow="卷三 · 缘起" title="为什么要讲「共生」" />
             <p className="mt-5 max-w-prose text-[15px] leading-8 text-ink/75">
-              文物不是摆在展柜里沉默的物件，非遗也不只是遥远的一项手艺。
-              一尊青瓷，凝结着窑火的技艺；一门织造，延续着千年织机的形制。
+              文物不只是具有历史价值的物件，非遗也不只是传承自过去的一门手艺，
+              它们相融相生，你中有我、我中有你。
               我们把「文物——非遗技艺的历史根源」与「非遗——文物工艺的活态传承」
               这对关系并置呈现，让一次浏览，同时看见两者。
             </p>
