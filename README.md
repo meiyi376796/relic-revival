@@ -49,7 +49,7 @@ relic-revival/
 │   ├── tests/          # pytest 集成测试
 │   ├── seed.py         # 写入演示数据
 │   └── pyproject.toml
-├── deploy/             # 部署：nginx.conf（站点配置）/ backup.sh（备份）
+├── deploy/             # 部署：nginx.conf / nginx.railway.conf（站点配置）/ railway-entrypoint.sh / backup.sh（备份）
 └── README.md
 ```
 
@@ -102,6 +102,18 @@ npm run build
 学校环境未定，先按最通用形态准备：前端 `npm run build && npm run prerender` 产出预渲染静态文件（预渲染需后端 API 在线，经 `RR_API_URL` 指定）；后端生产用 PostgreSQL，经 `RR_DATABASE_URL=postgresql+psycopg://...` 切换，迁移照旧走 Alembic。Nginx 托管前端静态文件并把 `/api`、`/media`、`/robots.txt`、`/sitemap.xml` 反代到后端，前后端同源、无需 CORS；SPA 路由配 `try_files $uri $uri/ /index.html;`（`$uri/` 命中预渲染的目录 index，缺 `$uri/` 详情页直刷会 404）。`robots.txt` 与 `sitemap.xml` 由后端动态生成，对外域名经 `RR_SITE_URL` 配置。
 
 完整站点配置见 `deploy/nginx.conf`（标记 TODO 的域名与路径按实际替换）；备份用 `deploy/backup.sh`：`pg_dump` 导出数据库 + 打包媒体目录，保留最近 14 份（`RR_BACKUP_KEEP`），建议 cron 每日执行。PostgreSQL 兼容性已在 PG 17 上实测（迁移、seed、公开与后台接口、统计聚合）。
+
+### Railway（一体化容器）
+
+根目录 `Dockerfile` 构建单容器镜像：Node 构建前端 → Nginx 托管 `dist/` 并反代 `/api`、`/media`、`/robots.txt`、`/sitemap.xml` 给回环 uvicorn（`deploy/nginx.railway.conf` + `deploy/railway-entrypoint.sh`），与上述同源结构一致，前端与 CORS 无需改动。平台侧配置：
+
+1. 从 GitHub 部署该服务，Railway 自动识别根目录 `Dockerfile`；
+2. 添加 Postgres 插件，服务变量 `RR_DATABASE_URL` 直接引用 `${{Postgres.DATABASE_URL}}`（`app/config.py` 会把 `postgresql://` 前缀归一化为 `postgresql+psycopg://`）；
+3. 配置 `RR_SECRET_KEY`（不固定则每次重启后登录态失效）、`RR_SITE_URL`（对外地址，用于 robots.txt / sitemap.xml），按需配置 `RR_ADMIN_EMAIL` / `RR_ADMIN_PASSWORD`（首次启动自动建管理员，幂等）；
+4. Volume 挂载到 `/app/backend/media` 持久化上传图片；
+5. 首次部署演示数据：临时加 `RR_SEED_DEMO=1`，写入后可移除。
+
+容器文件系统易失，SQLite 不可用于该环境；预渲染（`npm run prerender`）需后端在线，不进镜像构建，可在部署后对线上地址另行执行。
 
 ## 合规红线（上线前必须人工复核）
 
